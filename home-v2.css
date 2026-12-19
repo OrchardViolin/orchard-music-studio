@@ -511,3 +511,38 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* HOME V2 HERO SIZE ADJUSTMENT */
+.home-v2-hero {
+  min-height: 56vh;
+  padding: 48px 24px;
+}
+
+.home-v2-hero h1 {
+  max-width: 700px;
+  font-size: clamp(2.35rem, 4.4vw, 4rem);
+  line-height: 1.05;
+  margin-bottom: 16px;
+}
+
+.home-v2-hero-sub {
+  max-width: 610px;
+  font-size: clamp(1rem, 1.6vw, 1.15rem);
+  line-height: 1.55;
+}
+
+.home-v2-actions {
+  margin-top: 24px;
+}
+
+@media (max-width: 768px) {
+  .home-v2-hero {
+    min-height: 55vh;
+    padding: 42px 20px;
+  }
+
+  .home-v2-hero h1 {
+    font-size: clamp(2.1rem, 9vw, 3rem);
+  }
+}
