@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>My Lessons | Orchard Student Portal</title>
+  <link rel="stylesheet" href="style.css?v=20261219-2">
+  <link rel="stylesheet" href="portal.css?v=1">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+</head>
+<body class="portal-page">
+  <nav class="portal-topbar">
+    <a class="portal-brand" href="index.html">Orchard Violin & Piano Studio</a>
+    <div class="portal-nav-actions">
+      <span class="demo-pill">DEMO</span>
+      <button id="logout" class="portal-logout"><i class="fa-solid fa-right-from-bracket"></i> Sign out</button>
+    </div>
+  </nav>
+
+  <main class="portal-dashboard">
+    <header class="portal-welcome">
+      <div>
+        <p class="portal-kicker">Student Portal</p>
+        <h1>Welcome, Emma! <span aria-hidden="true">🎻</span></h1>
+        <p>Here is your practice plan for this week.</p>
+      </div>
+      <div class="lesson-date">
+        <span>Next lesson</span>
+        <strong>Saturday · 10:30 AM</strong>
+      </div>
+    </header>
+
+    <div class="portal-grid">
+      <section class="portal-panel assignment-panel">
+        <div class="panel-heading">
+          <span class="panel-icon"><i class="fa-solid fa-list-check"></i></span>
+          <div><p class="portal-kicker">This Week</p><h2>Your Assignment</h2></div>
+        </div>
+        <div class="assignment-item">
+          <div class="assignment-check"><i class="fa-solid fa-music"></i></div>
+          <div><h3>Jingle Bells</h3><p>Practice measures 1–16 slowly, focusing on steady rhythm and bow direction.</p><span class="assignment-tag">10 min / day</span></div>
+        </div>
+        <div class="assignment-item">
+          <div class="assignment-check"><i class="fa-solid fa-scale-balanced"></i></div>
+          <div><h3>D Major Scale</h3><p>One octave. Listen carefully for a clear, even sound on every note.</p><span class="assignment-tag">5 min / day</span></div>
+        </div>
+      </section>
+
+      <aside class="portal-panel teacher-note">
+        <div class="panel-heading">
+          <span class="panel-icon"><i class="fa-solid fa-comment"></i></span>
+          <div><p class="portal-kicker">From Alejandra</p><h2>Teacher Note</h2></div>
+        </div>
+        <blockquote>“Great progress this week! Remember to keep your right shoulder relaxed and enjoy the melody.”</blockquote>
+        <p class="note-signature">— Alejandra</p>
+      </aside>
+    </div>
+
+    <section class="portal-panel video-section">
+      <div class="panel-heading">
+        <span class="panel-icon"><i class="fa-solid fa-circle-play"></i></span>
+        <div><p class="portal-kicker">Lesson Library</p><h2>Videos for This Week</h2></div>
+      </div>
+      <div class="portal-video-grid">
+        <article class="lesson-video-card">
+          <div class="video-placeholder"><i class="fa-solid fa-play"></i></div>
+          <div class="video-card-copy"><span>Technique · 4 min</span><h3>Relaxed Bow Hold</h3><p>Watch before your first practice session this week.</p></div>
+        </article>
+        <article class="lesson-video-card">
+          <div class="video-placeholder"><i class="fa-solid fa-play"></i></div>
+          <div class="video-card-copy"><span>Song · 6 min</span><h3>Jingle Bells Demonstration</h3><p>Play along slowly after practicing each section.</p></div>
+        </article>
+        <article class="lesson-video-card">
+          <div class="video-placeholder"><i class="fa-solid fa-play"></i></div>
+          <div class="video-card-copy"><span>Warm-up · 3 min</span><h3>D Major Scale</h3><p>Use this video to check notes and intonation.</p></div>
+        </article>
+      </div>
+      <p class="portal-demo-caption">Demo videos are placeholders. In the real portal, Alejandra can assign her own lesson videos to each student.</p>
+    </section>
+
+    <section class="portal-progress">
+      <div><span class="progress-number">3</span><span>Practice goals</span></div>
+      <div><span class="progress-number">2</span><span>Assigned pieces</span></div>
+      <div><span class="progress-number">3</span><span>Lesson videos</span></div>
+    </section>
+  </main>
+
+  <script>
+    if (sessionStorage.getItem('orchardDemoStudent') !== 'true') {
+      window.location.replace('student-login.html');
+    }
+    document.getElementById('logout').addEventListener('click', function () {
+      sessionStorage.removeItem('orchardDemoStudent');
+      window.location.href = 'student-login.html';
+    });
+  </script>
+</body>
+</html>
