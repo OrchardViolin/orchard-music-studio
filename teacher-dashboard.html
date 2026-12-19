@@ -57,51 +57,33 @@
   </section>
  </div>
 </main>
-<script>
-const defaults={
- nextLesson:'Saturday · 10:30 AM',
- teacherNote:'Great progress this week! Remember to keep your right shoulder relaxed and enjoy the melody.',
- assignments:[
-  {title:'Jingle Bells',detail:'Practice measures 1–16 slowly, focusing on steady rhythm and bow direction.',goal:'10 min / day'},
-  {title:'D Major Scale',detail:'One octave. Listen carefully for a clear, even sound on every note.',goal:'5 min / day'}
- ],
- videos:[
-  {title:'Relaxed Bow Hold',type:'Technique',length:'4 min',url:''},
-  {title:'Jingle Bells Demonstration',type:'Song',length:'6 min',url:''},
-  {title:'D Major Scale',type:'Warm-up',length:'3 min',url:''}
- ]
-};
-let data=JSON.parse(localStorage.getItem('orchardTeacherDemo')||'null')||structuredClone(defaults);
-const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-function renderAssignments(){
- document.getElementById('assignmentList').innerHTML=data.assignments.map((a,i)=>`
- <div class="editable-row">
-  <div class="row-number">${i+1}</div><div class="row-fields">
-   <div class="field-pair"><label>Assignment</label><input data-a="${i}" data-k="title" value="${esc(a.title)}"><label>Practice goal</label><input data-a="${i}" data-k="goal" value="${esc(a.goal)}"></div>
-   <label>Instructions</label><textarea data-a="${i}" data-k="detail" rows="2">${a.detail}</textarea>
-  </div><button class="remove-button" data-remove-a="${i}" aria-label="Remove assignment"><i class="fa-regular fa-trash-can"></i></button>
- </div>`).join('');
-}
-function renderVideos(){
- document.getElementById('videoList').innerHTML=data.videos.map((v,i)=>`
- <div class="editable-row">
-  <div class="row-number"><i class="fa-solid fa-play"></i></div><div class="row-fields">
-   <div class="field-triple"><div><label>Video title</label><input data-v="${i}" data-k="title" value="${esc(v.title)}"></div><div><label>Category</label><input data-v="${i}" data-k="type" value="${esc(v.type)}"></div><div><label>Length</label><input data-v="${i}" data-k="length" value="${esc(v.length)}"></div></div>
-   <label>Video link <span>(optional in demo)</span></label><input data-v="${i}" data-k="url" value="${esc(v.url)}" placeholder="Paste YouTube or video link">
-  </div><button class="remove-button" data-remove-v="${i}" aria-label="Remove video"><i class="fa-regular fa-trash-can"></i></button>
- </div>`).join('');
-}
-function sync(){
- data.nextLesson=document.getElementById('nextLesson').value;
- data.teacherNote=document.getElementById('teacherNote').value;
- document.querySelectorAll('[data-a]').forEach(x=>data.assignments[+x.dataset.a][x.dataset.k]=x.value);
- document.querySelectorAll('[data-v]').forEach(x=>data.videos[+x.dataset.v][x.dataset.k]=x.value);
-}
-document.getElementById('nextLesson').value=data.nextLesson;document.getElementById('teacherNote').value=data.teacherNote;
-renderAssignments();renderVideos();
-document.getElementById('addAssignment').onclick=()=>{sync();data.assignments.push({title:'New assignment',detail:'Add practice instructions here.',goal:'10 min / day'});renderAssignments()};
-document.getElementById('addVideo').onclick=()=>{sync();data.videos.push({title:'New lesson video',type:'Lesson',length:'5 min',url:''});renderVideos()};
-document.addEventListener('click',e=>{const a=e.target.closest('[data-remove-a]'),v=e.target.closest('[data-remove-v]');if(a){sync();data.assignments.splice(+a.dataset.removeA,1);renderAssignments()}if(v){sync();data.videos.splice(+v.dataset.removeV,1);renderVideos()}});
-document.getElementById('save').onclick=()=>{sync();localStorage.setItem('orchardTeacherDemo',JSON.stringify(data));const m=document.getElementById('saved-message');m.textContent='Changes saved in this browser for the demo.';m.classList.add('show');setTimeout(()=>m.classList.remove('show'),3000)};
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+onAuthStateChanged(auth, async user=>{
+  if(!user){ location.replace("student-login.html"); return; }
+  try{
+    const snap=await getDoc(doc(db,"users",user.uid));
+    if(!snap.exists() || snap.data().role!=="teacher"){
+      await signOut(auth); location.replace("student-login.html"); return;
+    }
+    document.body.style.visibility="visible";
+  }catch(e){ await signOut(auth); location.replace("student-login.html"); }
+});
+document.body.style.visibility="hidden";
+document.querySelector(".portal-back").textContent="Sign out";
+document.querySelector(".portal-back").href="#";
+document.querySelector(".portal-back").addEventListener("click",async e=>{e.preventDefault();await signOut(auth);location.replace("student-login.html")});
+
+const D={nextLesson:'Saturday · 10:30 AM',teacherNote:'Great progress this week! Remember to keep your right shoulder relaxed and enjoy the melody.',assignments:[{title:'Jingle Bells',detail:'Practice measures 1–16 slowly, focusing on steady rhythm and bow direction.',goal:'10 min / day'},{title:'D Major Scale',detail:'One octave. Listen carefully for a clear, even sound on every note.',goal:'5 min / day'}],videos:[{title:'Relaxed Bow Hold',type:'Technique',length:'4 min',url:''},{title:'Jingle Bells Demonstration',type:'Song',length:'6 min',url:''},{title:'D Major Scale',type:'Warm-up',length:'3 min',url:''}]};let d=JSON.parse(localStorage.getItem('orchardTeacherDemo')||'null')||D;
+const E=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+function ra(){assignmentList.innerHTML=d.assignments.map((a,i)=>'<div class="editable-row"><div class="row-number">'+(i+1)+'</div><div class="row-fields"><div class="field-pair"><label>Assignment</label><input data-a="'+i+'" data-k="title" value="'+E(a.title)+'"><label>Practice goal</label><input data-a="'+i+'" data-k="goal" value="'+E(a.goal)+'"></div><label>Instructions</label><textarea data-a="'+i+'" data-k="detail" rows="2">'+a.detail+'</textarea></div><button class="remove-button" data-ra="'+i+'"><i class="fa-regular fa-trash-can"></i></button></div>').join('')}
+function rv(){videoList.innerHTML=d.videos.map((v,i)=>'<div class="editable-row"><div class="row-number"><i class="fa-solid fa-play"></i></div><div class="row-fields"><div class="field-triple"><div><label>Video title</label><input data-v="'+i+'" data-k="title" value="'+E(v.title)+'"></div><div><label>Category</label><input data-v="'+i+'" data-k="type" value="'+E(v.type)+'"></div><div><label>Length</label><input data-v="'+i+'" data-k="length" value="'+E(v.length)+'"></div></div><label>Video link <span>(optional in demo)</span></label><input data-v="'+i+'" data-k="url" value="'+E(v.url)+'" placeholder="Paste YouTube or video link"></div><button class="remove-button" data-rv="'+i+'"><i class="fa-regular fa-trash-can"></i></button></div>').join('')}
+function sync(){d.nextLesson=nextLesson.value;d.teacherNote=teacherNote.value;document.querySelectorAll('[data-a]').forEach(x=>d.assignments[+x.dataset.a][x.dataset.k]=x.value);document.querySelectorAll('[data-v]').forEach(x=>d.videos[+x.dataset.v][x.dataset.k]=x.value)}
+nextLesson.value=d.nextLesson;teacherNote.value=d.teacherNote;ra();rv();addAssignment.onclick=()=>{sync();d.assignments.push({title:'New assignment',detail:'Add practice instructions here.',goal:'10 min / day'});ra()};addVideo.onclick=()=>{sync();d.videos.push({title:'New lesson video',type:'Lesson',length:'5 min',url:''});rv()};document.addEventListener('click',e=>{let a=e.target.closest('[data-ra]'),v=e.target.closest('[data-rv]');if(a){sync();d.assignments.splice(+a.dataset.ra,1);ra()}if(v){sync();d.videos.splice(+v.dataset.rv,1);rv()}});save.onclick=()=>{sync();localStorage.setItem('orchardTeacherDemo',JSON.stringify(d));savedMessage.textContent='Changes saved in this browser for the demo.';savedMessage.classList.add('show');setTimeout(()=>savedMessage.classList.remove('show'),3000)}
 </script>
 </body></html>
