@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Student Login | Orchard Violin & Piano Studio</title>
+  <link rel="stylesheet" href="style.css?v=20261219-2">
+  <link rel="stylesheet" href="portal.css?v=1">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+</head>
+<body class="portal-page">
+  <nav class="portal-topbar">
+    <a class="portal-brand" href="index.html">Orchard Violin & Piano Studio</a>
+    <a class="portal-back" href="index.html"><i class="fa-solid fa-arrow-left"></i> Back to website</a>
+  </nav>
+
+  <main class="login-shell">
+    <section class="login-card">
+      <div class="portal-mark"><i class="fa-solid fa-music"></i></div>
+      <p class="portal-kicker">Student Portal</p>
+      <h1>Welcome back</h1>
+      <p class="login-intro">Sign in to see this week's assignments, practice goals, lesson videos and teacher notes.</p>
+
+      <div class="demo-notice">
+        <strong>Demo account</strong>
+        <span>Email: student@orcharddemo.ca</span>
+        <span>Password: Music123!</span>
+      </div>
+
+      <form id="demo-login">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" placeholder="student@orcharddemo.ca" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+        <p id="login-error" class="login-error" aria-live="polite"></p>
+        <button class="portal-primary" type="submit">Sign In</button>
+      </form>
+
+      <p class="demo-footnote"><i class="fa-solid fa-circle-info"></i> Prototype only — no real student data or authentication is being used yet.</p>
+    </section>
+  </main>
+
+  <script>
+    document.getElementById('demo-login').addEventListener('submit', function (event) {
+      event.preventDefault();
+      const email = document.getElementById('email').value.trim().toLowerCase();
+      const password = document.getElementById('password').value;
+      if (email === 'student@orcharddemo.ca' && password === 'Music123!') {
+        sessionStorage.setItem('orchardDemoStudent', 'true');
+        window.location.href = 'student-portal.html';
+      } else {
+        document.getElementById('login-error').textContent = 'For this demo, please use the sample account shown above.';
+      }
+    });
+  </script>
+</body>
+</html>
