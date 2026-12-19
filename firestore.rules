@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isTeacher() {
+      return signedIn() && userProfile().data.role == "teacher";
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isTeacher());
+      allow create, update, delete: if isTeacher();
+    }
+
+    match /students/{studentId} {
+      allow read: if signedIn() &&
+        (isTeacher() || resource.data.userId == request.auth.uid);
+      allow create, update, delete: if isTeacher();
+    }
+  }
+}
