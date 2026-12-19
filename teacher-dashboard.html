@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Teacher Dashboard | Orchard Violin & Piano Studio</title>
+<link rel="stylesheet" href="portal.css?v=2">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+</head>
+<body class="portal-page teacher-page">
+<nav class="portal-topbar">
+ <a class="portal-brand" href="index.html">Orchard Violin & Piano Studio</a>
+ <div class="portal-nav-actions"><span class="demo-pill">TEACHER DEMO</span><a class="portal-back" href="student-login.html">Student view</a></div>
+</nav>
+<main class="teacher-dashboard">
+ <header class="teacher-header">
+  <div><p class="portal-kicker">Teacher Dashboard</p><h1>Good morning, Alejandra</h1><p>Manage weekly lesson plans and student resources.</p></div>
+  <button class="portal-primary teacher-save" id="save"><i class="fa-solid fa-check"></i> Save Changes</button>
+ </header>
+ <div id="saved-message" class="saved-message" aria-live="polite"></div>
+ <div class="teacher-layout">
+  <aside class="student-sidebar">
+   <div class="sidebar-title"><span>Students</span><span class="student-count">3</span></div>
+   <button class="student-row active"><span class="student-avatar">E</span><span><strong>Emma Carter</strong><small>Violin</small></span></button>
+   <button class="student-row disabled" title="Demo placeholder"><span class="student-avatar">L</span><span><strong>Lucas Martin</strong><small>Piano</small></span></button>
+   <button class="student-row disabled" title="Demo placeholder"><span class="student-avatar">S</span><span><strong>Sofia Garcia</strong><small>Violin</small></span></button>
+   <p class="sidebar-demo">Emma is the active demo student. Additional students show how the real roster could look.</p>
+  </aside>
+  <section class="teacher-content">
+   <div class="student-summary">
+    <div><p class="portal-kicker">Selected Student</p><h2>Emma Carter <span>· Violin</span></h2></div>
+    <span class="status-active">Active</span>
+   </div>
+   <div class="teacher-form-grid">
+    <section class="editor-card">
+     <div class="editor-heading"><i class="fa-regular fa-calendar"></i><div><h3>Next Lesson</h3><p>What the family sees at the top of the portal.</p></div></div>
+     <label>Lesson date & time</label><input id="nextLesson" value="Saturday · 10:30 AM">
+    </section>
+    <section class="editor-card">
+     <div class="editor-heading"><i class="fa-regular fa-message"></i><div><h3>Teacher Note</h3><p>A personal message for this week.</p></div></div>
+     <label>Note from Alejandra</label><textarea id="teacherNote" rows="4">Great progress this week! Remember to keep your right shoulder relaxed and enjoy the melody.</textarea>
+    </section>
+   </div>
+   <section class="editor-card editor-wide">
+    <div class="editor-heading heading-with-action"><div class="heading-left"><i class="fa-solid fa-list-check"></i><div><h3>Weekly Assignments</h3><p>Pieces, exercises and daily practice goals.</p></div></div><button class="mini-button" id="addAssignment"><i class="fa-solid fa-plus"></i> Add assignment</button></div>
+    <div id="assignmentList"></div>
+   </section>
+   <section class="editor-card editor-wide">
+    <div class="editor-heading heading-with-action"><div class="heading-left"><i class="fa-solid fa-circle-play"></i><div><h3>Assigned Videos</h3><p>Add Alejandra's lesson videos or private/unlisted video links.</p></div></div><button class="mini-button" id="addVideo"><i class="fa-solid fa-plus"></i> Add video</button></div>
+    <div id="videoList"></div>
+   </section>
+   <div class="teacher-preview">
+    <div><strong>Ready to preview?</strong><span>Save your changes, then open Emma's student portal.</span></div>
+    <a href="student-login.html" class="mini-button">Open Student View <i class="fa-solid fa-arrow-right"></i></a>
+   </div>
+  </section>
+ </div>
+</main>
+<script>
+const defaults={
+ nextLesson:'Saturday · 10:30 AM',
+ teacherNote:'Great progress this week! Remember to keep your right shoulder relaxed and enjoy the melody.',
+ assignments:[
+  {title:'Jingle Bells',detail:'Practice measures 1–16 slowly, focusing on steady rhythm and bow direction.',goal:'10 min / day'},
+  {title:'D Major Scale',detail:'One octave. Listen carefully for a clear, even sound on every note.',goal:'5 min / day'}
+ ],
+ videos:[
+  {title:'Relaxed Bow Hold',type:'Technique',length:'4 min',url:''},
+  {title:'Jingle Bells Demonstration',type:'Song',length:'6 min',url:''},
+  {title:'D Major Scale',type:'Warm-up',length:'3 min',url:''}
+ ]
+};
+let data=JSON.parse(localStorage.getItem('orchardTeacherDemo')||'null')||structuredClone(defaults);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+function renderAssignments(){
+ document.getElementById('assignmentList').innerHTML=data.assignments.map((a,i)=>`
+ <div class="editable-row">
+  <div class="row-number">${i+1}</div><div class="row-fields">
+   <div class="field-pair"><label>Assignment</label><input data-a="${i}" data-k="title" value="${esc(a.title)}"><label>Practice goal</label><input data-a="${i}" data-k="goal" value="${esc(a.goal)}"></div>
+   <label>Instructions</label><textarea data-a="${i}" data-k="detail" rows="2">${a.detail}</textarea>
+  </div><button class="remove-button" data-remove-a="${i}" aria-label="Remove assignment"><i class="fa-regular fa-trash-can"></i></button>
+ </div>`).join('');
+}
+function renderVideos(){
+ document.getElementById('videoList').innerHTML=data.videos.map((v,i)=>`
+ <div class="editable-row">
+  <div class="row-number"><i class="fa-solid fa-play"></i></div><div class="row-fields">
+   <div class="field-triple"><div><label>Video title</label><input data-v="${i}" data-k="title" value="${esc(v.title)}"></div><div><label>Category</label><input data-v="${i}" data-k="type" value="${esc(v.type)}"></div><div><label>Length</label><input data-v="${i}" data-k="length" value="${esc(v.length)}"></div></div>
+   <label>Video link <span>(optional in demo)</span></label><input data-v="${i}" data-k="url" value="${esc(v.url)}" placeholder="Paste YouTube or video link">
+  </div><button class="remove-button" data-remove-v="${i}" aria-label="Remove video"><i class="fa-regular fa-trash-can"></i></button>
+ </div>`).join('');
+}
+function sync(){
+ data.nextLesson=document.getElementById('nextLesson').value;
+ data.teacherNote=document.getElementById('teacherNote').value;
+ document.querySelectorAll('[data-a]').forEach(x=>data.assignments[+x.dataset.a][x.dataset.k]=x.value);
+ document.querySelectorAll('[data-v]').forEach(x=>data.videos[+x.dataset.v][x.dataset.k]=x.value);
+}
+document.getElementById('nextLesson').value=data.nextLesson;document.getElementById('teacherNote').value=data.teacherNote;
+renderAssignments();renderVideos();
+document.getElementById('addAssignment').onclick=()=>{sync();data.assignments.push({title:'New assignment',detail:'Add practice instructions here.',goal:'10 min / day'});renderAssignments()};
+document.getElementById('addVideo').onclick=()=>{sync();data.videos.push({title:'New lesson video',type:'Lesson',length:'5 min',url:''});renderVideos()};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-remove-a]'),v=e.target.closest('[data-remove-v]');if(a){sync();data.assignments.splice(+a.dataset.removeA,1);renderAssignments()}if(v){sync();data.videos.splice(+v.dataset.removeV,1);renderVideos()}});
+document.getElementById('save').onclick=()=>{sync();localStorage.setItem('orchardTeacherDemo',JSON.stringify(data));const m=document.getElementById('saved-message');m.textContent='Changes saved in this browser for the demo.';m.classList.add('show');setTimeout(()=>m.classList.remove('show'),3000)};
+</script>
+</body></html>
