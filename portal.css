@@ -1,0 +1,78 @@
+* { box-sizing: border-box; }
+.portal-page {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Inter', sans-serif;
+  color: #2b2925;
+  background: #f7f4ed;
+}
+.portal-page h1,.portal-page h2,.portal-page h3 { font-family:'Playfair Display',serif; }
+.portal-topbar {
+  min-height: 68px;
+  padding: 13px clamp(20px,5vw,70px);
+  display:flex; align-items:center; justify-content:space-between; gap:20px;
+  background:#fff; border-bottom:1px solid #ebe5d9;
+}
+.portal-brand { color:#74571d; font-family:'Playfair Display',serif; font-weight:600; text-decoration:none; font-size:1.08rem; }
+.portal-back,.portal-logout { color:#5f5a50; text-decoration:none; font:600 .88rem 'Inter',sans-serif; }
+.portal-logout { border:0;background:none;cursor:pointer;padding:8px; }
+.login-shell { min-height:calc(100vh - 68px); display:grid; place-items:center; padding:45px 20px; background:linear-gradient(135deg,#f7f1e6,#fffdf9); }
+.login-card { width:min(460px,100%); padding:44px; background:#fff; border-radius:22px; box-shadow:0 20px 60px rgba(61,48,25,.10); }
+.portal-mark,.panel-icon { display:grid; place-items:center; background:#efe3c9; color:#80601f; }
+.portal-mark { width:54px;height:54px;border-radius:50%;margin-bottom:20px;font-size:1.2rem; }
+.portal-kicker { margin:0 0 5px;color:#8a6928;font-size:.72rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase; }
+.login-card h1 { margin:0 0 10px;font-size:2.25rem; }
+.login-intro { color:#6b665e;line-height:1.65;margin-bottom:22px; }
+.demo-notice { display:grid;gap:2px;padding:15px 17px;margin-bottom:22px;border-radius:12px;background:#f8f3e8;font-size:.88rem;color:#5e574a; }
+.demo-notice strong { color:#775a21;margin-bottom:3px; }
+.login-card label { display:block;margin:14px 0 6px;font-size:.84rem;font-weight:600; }
+.login-card input { width:100%;padding:13px 14px;border:1px solid #d9d3c8;border-radius:10px;font:inherit;background:#fff; }
+.login-card input:focus { outline:2px solid #d7bd82;border-color:transparent; }
+.portal-primary { width:100%;margin-top:20px;padding:13px;border:0;border-radius:999px;background:#a77c2b;color:#fff;font-weight:700;cursor:pointer; }
+.login-error { min-height:20px;margin:8px 0 0;color:#a43d35;font-size:.82rem; }
+.demo-footnote { margin:20px 0 0;color:#827b70;font-size:.78rem;line-height:1.5; }
+.portal-nav-actions { display:flex;align-items:center;gap:12px; }
+.demo-pill { padding:5px 9px;border-radius:999px;background:#f0e4c9;color:#72561d;font-size:.65rem;font-weight:800;letter-spacing:.12em; }
+.portal-dashboard { width:min(1180px,calc(100% - 40px));margin:0 auto;padding:60px 0 80px; }
+.portal-welcome { display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:34px; }
+.portal-welcome h1 { margin:3px 0 5px;font-size:clamp(2rem,4vw,3.25rem); }
+.portal-welcome>div>p:last-child { margin:0;color:#6f6a61; }
+.lesson-date { padding:14px 18px;border-radius:12px;background:#fff;box-shadow:0 5px 20px rgba(61,48,25,.06); }
+.lesson-date span,.lesson-date strong { display:block; }
+.lesson-date span { color:#857d70;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em; }
+.lesson-date strong { margin-top:3px;font-size:.9rem; }
+.portal-grid { display:grid;grid-template-columns:1.5fr .8fr;gap:22px;margin-bottom:22px; }
+.portal-panel { padding:30px;background:#fff;border-radius:18px;box-shadow:0 8px 30px rgba(61,48,25,.065); }
+.panel-heading { display:flex;align-items:center;gap:14px;margin-bottom:24px; }
+.panel-icon { width:44px;height:44px;border-radius:12px;flex:0 0 auto; }
+.panel-heading h2 { margin:0;font-size:1.45rem; }
+.assignment-item { display:grid;grid-template-columns:38px 1fr;gap:14px;padding:18px 0;border-top:1px solid #eee9df; }
+.assignment-check { width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#f7f1e5;color:#886721; }
+.assignment-item h3 { margin:0 0 4px;font-size:1.05rem; }
+.assignment-item p { margin:0 0 8px;color:#6f6960;line-height:1.55;font-size:.9rem; }
+.assignment-tag { color:#876521;font-size:.75rem;font-weight:700; }
+.teacher-note { background:#2d2a25;color:#fff; }
+.teacher-note .portal-kicker { color:#dbc486; }
+.teacher-note .panel-icon { background:rgba(255,255,255,.1);color:#dbc486; }
+.teacher-note blockquote { margin:25px 0 18px;font-family:'Playfair Display',serif;font-size:1.18rem;line-height:1.7;color:#f5f1e9; }
+.note-signature { color:#dbc486;font-weight:600; }
+.video-section { margin-bottom:22px; }
+.portal-video-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:18px; }
+.lesson-video-card { overflow:hidden;border:1px solid #eee8dc;border-radius:14px;background:#fff; }
+.video-placeholder { height:145px;display:grid;place-items:center;background:linear-gradient(135deg,#dfd0b0,#9d7a3a);color:#fff;font-size:1.2rem; }
+.video-placeholder i { width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.2); }
+.video-card-copy { padding:18px; }
+.video-card-copy span { color:#92702c;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em; }
+.video-card-copy h3 { margin:6px 0;font-size:1.08rem; }
+.video-card-copy p { margin:0;color:#736d63;font-size:.84rem;line-height:1.5; }
+.portal-demo-caption { margin:18px 0 0;color:#888074;font-size:.78rem; }
+.portal-progress { display:grid;grid-template-columns:repeat(3,1fr);gap:15px; }
+.portal-progress div { padding:22px;text-align:center;background:#efe6d4;border-radius:14px; }
+.progress-number { display:block;font:600 1.7rem 'Playfair Display',serif;color:#76591e; }
+.portal-progress div>span:last-child { color:#6e6658;font-size:.78rem;text-transform:uppercase;letter-spacing:.07em; }
+@media(max-width:800px){
+ .portal-grid{grid-template-columns:1fr}.portal-video-grid{grid-template-columns:1fr}.portal-welcome{align-items:start;flex-direction:column}.lesson-date{width:100%}
+}
+@media(max-width:560px){
+ .portal-topbar{align-items:flex-start;flex-direction:column}.portal-back{font-size:.78rem}.login-shell{min-height:auto;padding:28px 15px}.login-card{padding:30px 22px}.portal-dashboard{width:min(100% - 28px,1180px);padding-top:35px}.portal-panel{padding:22px}.portal-progress{grid-template-columns:1fr}.portal-brand{font-size:.95rem}
+}
