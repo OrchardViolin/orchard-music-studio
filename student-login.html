@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Student Login | Orchard Violin & Piano Studio</title>
   <link rel="stylesheet" href="style.css?v=20261219-2">
-  <link rel="stylesheet" href="portal.css?v=1">
+  <link rel="stylesheet" href="portal.css?v=3">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
 </head>
@@ -24,34 +24,49 @@
       <p class="login-intro">Sign in to see this week's assignments, practice goals, lesson videos and teacher notes.</p>
 
       <div class="demo-notice">
-        <strong>Demo account</strong>
-        <span>Email: student@orcharddemo.ca</span>
-        <span>Password: Music123!</span>
+        <strong>Secure Student & Teacher Portal</strong>
+        <span>Use the email and password assigned to your Orchard account.</span>
       </div>
 
       <form id="demo-login">
         <label for="email">Email</label>
-        <input id="email" type="email" autocomplete="username" placeholder="student@orcharddemo.ca" required>
+        <input id="email" type="email" autocomplete="username" placeholder="your@email.com" required>
         <label for="password">Password</label>
         <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
         <p id="login-error" class="login-error" aria-live="polite"></p>
         <button class="portal-primary" type="submit">Sign In</button>
       </form>
 
-      <p class="demo-footnote"><i class="fa-solid fa-circle-info"></i> Prototype only — no real student data or authentication is being used yet.</p>
+      <p class="demo-footnote"><i class="fa-solid fa-shield-halved"></i> Accounts are authenticated securely with Firebase.</p>
     </section>
   </main>
 
-  <script>
-    document.getElementById('demo-login').addEventListener('submit', function (event) {
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    import { firebaseConfig } from "./firebase-config.js";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    document.getElementById('demo-login').addEventListener('submit', async function (event) {
       event.preventDefault();
-      const email = document.getElementById('email').value.trim().toLowerCase();
+      const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
-      if (email === 'student@orcharddemo.ca' && password === 'Music123!') {
-        sessionStorage.setItem('orchardDemoStudent', 'true');
-        window.location.href = 'student-portal.html';
-      } else {
-        document.getElementById('login-error').textContent = 'For this demo, please use the sample account shown above.';
+      const error = document.getElementById('login-error');
+      error.textContent = '';
+      try {
+        const credential = await signInWithEmailAndPassword(auth, email, password);
+        const profile = await getDoc(doc(db, 'users', credential.user.uid));
+        if (!profile.exists()) throw new Error('missing-profile');
+        const role = profile.data().role;
+        if (role === 'teacher') window.location.href = 'teacher-dashboard.html';
+        else if (role === 'student') window.location.href = 'student-portal.html';
+        else throw new Error('invalid-role');
+      } catch (e) {
+        error.textContent = 'We could not sign you in. Please check your email and password.';
       }
     });
   </script>
