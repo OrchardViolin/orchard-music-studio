@@ -9,6 +9,9 @@
   <link rel="stylesheet" href="portal.css?v=3">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<style>
+@media(max-width:700px){.portal-topbar{flex-wrap:wrap;gap:12px;padding:16px!important}.portal-dashboard,.teacher-dashboard,.login-shell{padding:20px 14px!important}.portal-grid,.teacher-layout,.teacher-form-grid,.field-pair,.field-triple,.portal-video-grid{grid-template-columns:minmax(0,1fr)!important}.portal-welcome,.teacher-header,.student-summary,.teacher-preview{flex-wrap:wrap;gap:16px}.portal-panel,.editor-card,.student-sidebar,.teacher-content,.row-fields{min-width:0;width:100%;box-sizing:border-box}.portal-welcome h1,.teacher-header h1{font-size:clamp(1.8rem,7vw,2.6rem)!important}.login-card{max-width:100%;box-sizing:border-box}.editor-card input,.editor-card textarea,.login-card input{min-width:0;max-width:100%;box-sizing:border-box;font-size:16px}.heading-with-action{flex-wrap:wrap;gap:10px}}
+</style>
 </head>
 <body class="portal-page">
   <nav class="portal-topbar">
@@ -25,7 +28,7 @@
 
       <div class="demo-notice">
         <strong>Secure Student & Teacher Portal</strong>
-        <span>Use the email and password assigned to your Orchard account.</span>
+        <span>Use your registered email and personal password. New families can activate their account below.</span>
       </div>
 
       <form id="demo-login" action="javascript:void(0);" novalidate>
@@ -41,7 +44,7 @@
       <p class="demo-footnote"><i class="fa-solid fa-shield-halved"></i> Accounts are authenticated securely with Firebase.</p>
       <p class="demo-footnote">New family? <button id="show-activate" type="button" style="border:0;background:none;text-decoration:underline;cursor:pointer;font:inherit;color:inherit">Activate your portal account</button></p>
       <div id="activate-box" style="display:none;margin-top:18px">
-        <label for="activate-email">Invited email</label>
+        <p style="margin-bottom:14px">Welcome to Orchard! Use the email registered with Alejandra, create a password, and confirm your email using the link we send you. Then return here to sign in.</p><label for="activate-email">Invited email</label>
         <input id="activate-email" type="email" autocomplete="email" placeholder="parent@email.com">
         <label for="activate-password">Create password</label>
         <input id="activate-password" type="password" autocomplete="new-password" placeholder="At least 6 characters">
@@ -65,7 +68,7 @@
     async function enterFamily(user, profile) {
       await reload(user);
       if (!user.emailVerified) {
-        await sendEmailVerification(user);
+        await sendEmailVerification(user, {url: new URL('student-login.html', location.href).href});
         throw new Error('Verification email sent. Open the link in your inbox, then sign in again with the same email and password.');
       }
       await getIdToken(user, true);
@@ -81,7 +84,7 @@
       } else if (profile.data().role !== 'student') {
         throw new Error('Invalid account role.');
       }
-      window.location.replace('student-portal.html?v=secure-1');
+      window.location.replace('student-portal.html?v=polish-2');
     }
 
     async function handleLogin(event) {
@@ -127,6 +130,10 @@
       box.style.display = box.style.display === 'none' ? 'block' : 'none';
     });
 
+    if (new URLSearchParams(location.search).get('activate') === '1') {
+      document.getElementById('activate-box').style.display = 'block';
+      document.getElementById('activate-email').focus();
+    }
     document.getElementById('activate-button').addEventListener('click', async () => {
       const email = document.getElementById('activate-email').value.trim().toLowerCase();
       const password = document.getElementById('activate-password').value;
