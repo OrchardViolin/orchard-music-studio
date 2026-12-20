@@ -24,6 +24,7 @@
 
   <section id="access-screen" role="status" style="max-width:520px;margin:64px auto;padding:32px 24px;text-align:center;background:white;border:1px solid #e4dac4;border-radius:18px;box-sizing:border-box;width:calc(100% - 32px)"><i class="fa-solid fa-lock" style="font-size:28px;color:#a47c2c"></i><h1 id="access-title" style="font-family:Playfair Display,serif;margin:18px 0">Checking access…</h1><p id="access-message"></p><a id="access-contact" href="contact.html" hidden>Contact your teacher</a></section>
 <main class="portal-dashboard" id="lesson-content" hidden style="display:none">
+    <div id="family-switch" hidden style="margin-bottom:24px"><label for="family-select" style="font-weight:600;margin-right:12px">Switch student</label><select id="family-select" style="padding:12px;border:1px solid #d9cbaa;border-radius:8px;background:white;max-width:100%;font:inherit"></select></div>
     <header class="portal-welcome">
       <div>
         <p class="portal-kicker">Student Portal</p>
@@ -90,6 +91,9 @@
     }
 
     let unsubscribe;
+    let family = [], selectedId = null;
+    const selector = document.getElementById("family-select");
+    selector.addEventListener("change", () => { selectedId = selector.value; const item = family.find(d => d.id === selectedId); if(item) renderStudent(item.data()); });
     function clearPortal(message) {
       document.getElementById('lesson-content').style.display = 'none';
       document.getElementById('access-screen').hidden = false;
@@ -106,6 +110,7 @@
     }
     onAuthStateChanged(auth, async (user) => {
       if (unsubscribe) unsubscribe();
+      family = []; selectedId = null;
       clearPortal('Checking access…');
       if (!user) {
         window.location.replace('student-login.html');
@@ -128,7 +133,19 @@
           return;
         }
 
-        const student = snapshot.docs[0].data();
+        family = [...snapshot.docs].sort((a,b)=>String(a.data().name||'').localeCompare(String(b.data().name||'')));
+        if (!family.some(d=>d.id===selectedId)) selectedId=family[0].id;
+        selector.replaceChildren(...family.map(d=>{const option=document.createElement('option');option.value=d.id;option.textContent=(d.data().name||'Student')+' · '+(d.data().instrument||'Music');return option;}));
+        selector.value=selectedId;
+        document.getElementById('family-switch').hidden=family.length<2;
+        renderStudent(family.find(d=>d.id===selectedId).data());
+        }, error => { console.error(error); clearPortal('Access unavailable. Please contact your teacher.'); });
+      } catch (error) {
+        console.error(error);
+        clearPortal('Could not verify access. Please sign in again.');
+      }
+    });
+    function renderStudent(student) {
         document.getElementById('instrument-icon').textContent = String(student.instrument || '').toLowerCase() === 'piano' ? '🎹' : String(student.instrument || '').toLowerCase() === 'violin' ? '🎻' : '🎵';
         document.getElementById('student-name').textContent = student.name || 'Student';
         document.getElementById('next-lesson').textContent = student.nextLesson || 'To be scheduled';
@@ -170,12 +187,7 @@
         document.getElementById('access-screen').hidden = true;
         document.getElementById('lesson-content').hidden = false;
         document.getElementById('lesson-content').style.display = '';
-        }, error => { console.error(error); clearPortal('Access unavailable. Please contact your teacher.'); });
-      } catch (error) {
-        console.error(error);
-        clearPortal('Could not verify access. Please sign in again.');
-      }
-    });
+    }
 
     document.getElementById('logout').addEventListener('click', async () => {
       await signOut(auth);
