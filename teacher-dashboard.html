@@ -54,67 +54,134 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js";
 import {firebaseConfig} from "./firebase-config.js";
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app); window.orchardFirebaseReady=true;
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
 let students=[],selected=null,d={assignments:[],videos:[]};
-const el=id=>document.getElementById(id),esc=s=>String(s||"").replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;");
+const el=id=>document.getElementById(id);
+const esc=s=>String(s||"").replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;");
+
 document.body.style.visibility="hidden";
-el("addStudent").onclick=()=>{el("addStudentForm").style.display=el("addStudentForm").style.display==="none"?"block":"none";if(el("addStudentForm").style.display==="block")el("newStudentName").focus()};
-document.querySelector(".portal-back").textContent="Sign out";document.querySelector(".portal-back").href="#";document.querySelector(".portal-back").onclick=async e=>{e.preventDefault();await signOut(auth);location.replace("student-login.html")};
-onAuthStateChanged(auth,async u=>{if(!u)return location.replace("student-login.html");try{const p=await getDoc(doc(db,"users",u.uid));if(!p.exists()||p.data().role!=="teacher"){await signOut(auth);return location.replace("student-login.html")}document.body.style.visibility="visible";await load()}catch(err){console.error("Dashboard startup error:",err);document.body.style.visibility="visible";const box=document.querySelector(".teacher-shell")||document.querySelector("main");if(box)box.insertAdjacentHTML("afterbegin",`<div style="margin:16px;padding:14px;border:1px solid #b55;background:#fff4f2;color:#8a2f25;border-radius:10px"><strong>Could not load Firestore.</strong><br>${String(err.code||err.message||err)}</div>`)}});
-async function load(prefer){const q=await getDocs(collection(db,"students"));students=q.docs.map(x=>Object.assign({id:x.id},x.data())).sort((x,y)=>(x.name||"").localeCompare(y.name||""));roster();const id=prefer||selected||(students[0]&&students[0].id);if(id)choose(id);else clear()}
-function roster(){el("studentCount").textContent=students.length;el("studentList").innerHTML=students.length?students.map(s=>'<button class="student-row '+(s.id===selected?'active':'')+'" data-student="'+s.id+'"><span class="student-avatar">'+esc((s.name||"?")[0].toUpperCase())+'</span><span><strong>'+esc(s.name||"Unnamed")+'</strong><small>'+esc(s.instrument||"")+'</small></span></button>').join(""):'<p class="sidebar-demo">No students yet. Click Add Student.</p>'}
-function sync(){if(!selected)return;d.nextLesson=el("nextLesson").value;d.teacherNote=el("teacherNote").value;document.querySelectorAll("[data-a]").forEach(x=>{if(d.assignments[+x.dataset.a])d.assignments[+x.dataset.a][x.dataset.k]=x.value});document.querySelectorAll("[data-v]").forEach(x=>{if(d.videos[+x.dataset.v])d.videos[+x.dataset.v][x.dataset.k]=x.value})}
-function choose(id){sync();selected=id;const s=students.find(x=>x.id===id);d={nextLesson:s.nextLesson||"",teacherNote:s.teacherNote||"",assignments:Array.isArray(s.assignments)?JSON.parse(JSON.stringify(s.assignments)):[],videos:Array.isArray(s.videos)?JSON.parse(JSON.stringify(s.videos)):[]};el("studentName").textContent=s.name;el("studentInstrument").textContent=s.instrument?"· "+s.instrument:"";el("studentStatus").textContent=s.active===false?"Inactive":"Active";el("nextLesson").value=d.nextLesson;el("teacherNote").value=d.teacherNote;ra();rv();roster()}
-function clear(){selected=null;d={nextLesson:"",teacherNote:"",assignments:[],videos:[]};el("studentName").textContent="No student selected";el("studentInstrument").textContent="";el("studentStatus").textContent="—";el("nextLesson").value="";el("teacherNote").value="";ra();rv();roster()}
+
+function showStudentForm(show=true){
+  el("addStudentForm").style.display=show?"block":"none";
+  el("studentFormError").style.display="none";
+  if(show) el("newStudentName").focus();
+}
+el("addStudent").onclick=()=>showStudentForm(el("addStudentForm").style.display==="none");
+el("cancelStudent").onclick=()=>showStudentForm(false);
+
+document.querySelector(".portal-back").textContent="Sign out";
+document.querySelector(".portal-back").href="#";
+document.querySelector(".portal-back").onclick=async e=>{
+  e.preventDefault();
+  await signOut(auth);
+  location.replace("student-login.html");
+};
+
+onAuthStateChanged(auth,async u=>{
+  if(!u) return location.replace("student-login.html");
+  try{
+    const p=await getDoc(doc(db,"users",u.uid));
+    if(!p.exists()||p.data().role!=="teacher"){
+      await signOut(auth);
+      return location.replace("student-login.html");
+    }
+    document.body.style.visibility="visible";
+    await load();
+  }catch(err){
+    console.error("Dashboard startup error:",err);
+    document.body.style.visibility="visible";
+    showError("Could not load Firestore",err);
+  }
+});
+
+function showError(title,err){
+  const old=el("firestore-error");
+  if(old) old.remove();
+  const box=document.querySelector("main");
+  if(box) box.insertAdjacentHTML("afterbegin",
+    '<div id="firestore-error" style="margin:16px;padding:14px;border:1px solid #b55;background:#fff4f2;color:#8a2f25;border-radius:10px"><strong>'+
+    esc(title)+'.</strong><br>'+esc(err&&((err.code||"")+" "+(err.message||""))||"Unknown error")+'</div>');
+}
+
+async function load(prefer){
+  const q=await getDocs(collection(db,"students"));
+  students=q.docs.map(x=>Object.assign({id:x.id},x.data())).sort((x,y)=>(x.name||"").localeCompare(y.name||""));
+  roster();
+  const id=prefer||selected||(students[0]&&students[0].id);
+  if(id) choose(id); else clear();
+}
+
+function roster(){
+  el("studentCount").textContent=students.length;
+  el("studentList").innerHTML=students.length
+    ? students.map(s=>'<button class="student-row '+(s.id===selected?'active':'')+'" data-student="'+s.id+'"><span class="student-avatar">'+esc((s.name||"?")[0].toUpperCase())+'</span><span><strong>'+esc(s.name||"Unnamed")+'</strong><small>'+esc(s.instrument||"")+'</small></span></button>').join("")
+    : '<p class="sidebar-demo">No students yet. Click Add Student.</p>';
+}
+
+function sync(){
+  if(!selected)return;
+  d.nextLesson=el("nextLesson").value;
+  d.teacherNote=el("teacherNote").value;
+  document.querySelectorAll("[data-a]").forEach(x=>{if(d.assignments[+x.dataset.a])d.assignments[+x.dataset.a][x.dataset.k]=x.value});
+  document.querySelectorAll("[data-v]").forEach(x=>{if(d.videos[+x.dataset.v])d.videos[+x.dataset.v][x.dataset.k]=x.value});
+}
+function choose(id){
+  sync(); selected=id;
+  const s=students.find(x=>x.id===id);
+  if(!s)return;
+  d={nextLesson:s.nextLesson||"",teacherNote:s.teacherNote||"",assignments:Array.isArray(s.assignments)?JSON.parse(JSON.stringify(s.assignments)):[],videos:Array.isArray(s.videos)?JSON.parse(JSON.stringify(s.videos)):[]};
+  el("studentName").textContent=s.name||"Unnamed";
+  el("studentInstrument").textContent=s.instrument?"· "+s.instrument:"";
+  el("studentStatus").textContent=s.active===false?"Inactive":"Active";
+  el("nextLesson").value=d.nextLesson;
+  el("teacherNote").value=d.teacherNote;
+  ra();rv();roster();
+}
+function clear(){
+  selected=null;d={nextLesson:"",teacherNote:"",assignments:[],videos:[]};
+  el("studentName").textContent="No student selected";el("studentInstrument").textContent="";el("studentStatus").textContent="—";
+  el("nextLesson").value="";el("teacherNote").value="";ra();rv();roster();
+}
 function ra(){el("assignmentList").innerHTML=d.assignments.length?d.assignments.map((a,i)=>'<div class="editable-row"><div class="row-number">'+(i+1)+'</div><div class="row-fields"><div class="field-pair"><label>Assignment</label><input data-a="'+i+'" data-k="title" value="'+esc(a.title)+'"><label>Practice goal</label><input data-a="'+i+'" data-k="goal" value="'+esc(a.goal)+'"></div><label>Instructions</label><textarea data-a="'+i+'" data-k="detail" rows="2">'+esc(a.detail)+'</textarea></div><button class="remove-button" data-ra="'+i+'"><i class="fa-regular fa-trash-can"></i></button></div>').join(""):'<p class="sidebar-demo">No assignments yet.</p>'}
 function rv(){el("videoList").innerHTML=d.videos.length?d.videos.map((v,i)=>'<div class="editable-row"><div class="row-number"><i class="fa-solid fa-play"></i></div><div class="row-fields"><div class="field-triple"><div><label>Video title</label><input data-v="'+i+'" data-k="title" value="'+esc(v.title)+'"></div><div><label>Category</label><input data-v="'+i+'" data-k="type" value="'+esc(v.type)+'"></div><div><label>Length</label><input data-v="'+i+'" data-k="length" value="'+esc(v.length)+'"></div></div><label>Video link</label><input data-v="'+i+'" data-k="url" value="'+esc(v.url)+'"></div><button class="remove-button" data-rv="'+i+'"><i class="fa-regular fa-trash-can"></i></button></div>').join(""):'<p class="sidebar-demo">No videos yet.</p>'}
+
 el("studentList").onclick=e=>{const x=e.target.closest("[data-student]");if(x)choose(x.dataset.student)};
-el("cancelStudent").onclick=()=>{el("addStudentForm").style.display="none";el("studentFormError").style.display="none"};
+
+el("createStudent").onclick=async()=>{
+  const btn=el("createStudent"),error=el("studentFormError");
+  const name=el("newStudentName").value.trim(),instrument=el("newStudentInstrument").value,nextLesson=el("newStudentLesson").value.trim();
+  if(!name){error.textContent="Please enter the student name.";error.style.color="#9b3d32";error.style.display="block";return}
+  btn.disabled=true;btn.textContent="Saving…";error.style.display="block";error.style.color="#6b5a2d";error.textContent="Saving student…";
+  try{
+    const ref=await addDoc(collection(db,"students"),{name,instrument,nextLesson,teacherNote:"",assignments:[],videos:[],active:true,userId:null,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    el("newStudentName").value="";el("newStudentLesson").value="";
+    showStudentForm(false);
+    await load(ref.id);
+    message("Student added successfully.");
+  }catch(err){
+    console.error("Create student failed:",err);
+    error.style.color="#9b3d32";error.textContent="Could not save: "+String(err.code||err.message||err);
+  }finally{btn.disabled=false;btn.textContent="Create"}
+};
 
 el("addAssignment").onclick=()=>{if(!selected)return message("Select a student first.");sync();d.assignments.push({title:"New assignment",detail:"Add practice instructions here.",goal:"10 min / day"});ra()};
 el("addVideo").onclick=()=>{if(!selected)return message("Select a student first.");sync();d.videos.push({title:"New lesson video",type:"Lesson",length:"",url:""});rv()};
 document.addEventListener("click",e=>{const a=e.target.closest("[data-ra]"),v=e.target.closest("[data-rv]");if(a){sync();d.assignments.splice(+a.dataset.ra,1);ra()}if(v){sync();d.videos.splice(+v.dataset.rv,1);rv()}});
-el("save").onclick=async()=>{if(!selected)return message("Select a student first.");sync();await updateDoc(doc(db,"students",selected),Object.assign({},d,{updatedAt:serverTimestamp()}));Object.assign(students.find(x=>x.id===selected),d);message("Changes saved to Firestore.")};
-function message(t){el("saved-message").textContent=t;el("saved-message").classList.add("show");setTimeout(()=>el("saved-message").classList.remove("show"),3000)}
-</script>
-<script>
-function toggleStudentForm(){
-  var f=document.getElementById("addStudentForm");
-  if(!f)return;
-  f.style.display=(f.style.display==="none"||!f.style.display)?"block":"none";
-  if(f.style.display==="block"){
-    var n=document.getElementById("newStudentName");
-    if(n)n.focus();
-  }
-}
-</script>
-<script type="module">
-import {initializeApp as initStudentApp, getApps} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {getFirestore as getStudentDb, collection as studentCollection, addDoc as addStudentDoc, serverTimestamp as studentTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-import {firebaseConfig as studentFirebaseConfig} from "./firebase-config.js";
 
-const createBtn=document.getElementById("createStudent");
-const formError=document.getElementById("studentFormError");
-createBtn.onclick=async()=>{
- const name=document.getElementById("newStudentName").value.trim();
- const instrument=document.getElementById("newStudentInstrument").value;
- const nextLesson=document.getElementById("newStudentLesson").value.trim();
- if(!name){formError.textContent="Please enter the student name.";formError.style.display="block";return;}
- createBtn.disabled=true;createBtn.textContent="Saving…";formError.style.display="block";formError.style.color="#6b5a2d";formError.textContent="Saving student…";
- try{
-  const a=getApps()[0]||initStudentApp(studentFirebaseConfig);
-  const database=getStudentDb(a);
-  await addStudentDoc(studentCollection(database,"students"),{name,instrument,nextLesson,teacherNote:"",assignments:[],videos:[],active:true,userId:null,createdAt:studentTimestamp(),updatedAt:studentTimestamp()});
-  formError.style.color="#3f6b45";formError.textContent="Student added successfully.";
-  document.getElementById("newStudentName").value="";document.getElementById("newStudentLesson").value="";
-  setTimeout(()=>location.reload(),700);
- }catch(e){
-  console.error("Create student failed:",e);
-  formError.style.color="#9b3d32";formError.textContent="Could not save: "+String(e.code||e.message||e);
-  createBtn.disabled=false;createBtn.textContent="Create";
- }
+el("save").onclick=async()=>{
+  if(!selected)return message("Select a student first.");
+  sync();
+  try{
+    await updateDoc(doc(db,"students",selected),Object.assign({},d,{updatedAt:serverTimestamp()}));
+    Object.assign(students.find(x=>x.id===selected),d);
+    message("Changes saved to Firestore.");
+  }catch(err){console.error("Save failed:",err);message("Could not save changes: "+String(err.code||err.message||err))}
 };
+function message(t){el("saved-message").textContent=t;el("saved-message").classList.add("show");setTimeout(()=>el("saved-message").classList.remove("show"),3500)}
 </script>
 </body></html>
