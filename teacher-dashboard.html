@@ -20,7 +20,7 @@
  </header>
  <div id="saved-message" class="saved-message" aria-live="polite"></div>
  <div class="teacher-layout">
-  <aside class="student-sidebar"><div class="sidebar-title"><span>Students</span><span class="student-count" id="studentCount">0</span></div><button class="mini-button" id="addStudent"><i class="fa-solid fa-plus"></i> Add Student</button><div id="addStudentForm" style="display:none;margin:12px 0;padding:12px;border:1px solid #ddd3bd;border-radius:10px;background:#fff"><label style="display:block;margin-bottom:4px">Student name</label><input id="newStudentName" style="width:100%;margin-bottom:9px" placeholder="e.g. Emma Carter"><label style="display:block;margin-bottom:4px">Instrument</label><select id="newStudentInstrument" style="width:100%;margin-bottom:9px;padding:8px"><option>Violin</option><option>Piano</option></select><label style="display:block;margin-bottom:4px">Lesson day & time <small>(optional)</small></label><input id="newStudentLesson" style="width:100%;margin-bottom:10px" placeholder="e.g. Saturday · 10:30 AM"><div style="display:flex;gap:6px"><button class="mini-button" id="createStudent" type="button">Create</button><button class="mini-button" id="cancelStudent" type="button">Cancel</button></div><p id="studentFormError" style="display:none;color:#9b3d32;font-size:.78rem;margin-top:8px"></p></div><div id="studentList"><p class="sidebar-demo">Loading students...</p></div></aside>
+  <aside class="student-sidebar"><div class="sidebar-title"><span>Students</span><span class="student-count" id="studentCount">0</span></div><button class="mini-button" id="addStudent" type="button" onclick="toggleStudentForm()"><i class="fa-solid fa-plus"></i> Add Student</button><div id="addStudentForm" style="display:none;margin:12px 0;padding:12px;border:1px solid #ddd3bd;border-radius:10px;background:#fff"><label style="display:block;margin-bottom:4px">Student name</label><input id="newStudentName" style="width:100%;margin-bottom:9px" placeholder="e.g. Emma Carter"><label style="display:block;margin-bottom:4px">Instrument</label><select id="newStudentInstrument" style="width:100%;margin-bottom:9px;padding:8px"><option>Violin</option><option>Piano</option></select><label style="display:block;margin-bottom:4px">Lesson day & time <small>(optional)</small></label><input id="newStudentLesson" style="width:100%;margin-bottom:10px" placeholder="e.g. Saturday · 10:30 AM"><div style="display:flex;gap:6px"><button class="mini-button" id="createStudent" type="button">Create</button><button class="mini-button" id="cancelStudent" type="button">Cancel</button></div><p id="studentFormError" style="display:none;color:#9b3d32;font-size:.78rem;margin-top:8px"></p></div><div id="studentList"><p class="sidebar-demo">Loading students...</p></div></aside>
   <section class="teacher-content">
    <div class="student-summary">
     <div><p class="portal-kicker">Selected Student</p><h2><span id="studentName">No student selected</span> <span id="studentInstrument"></span></h2></div>
@@ -78,5 +78,16 @@ el("addVideo").onclick=()=>{if(!selected)return message("Select a student first.
 document.addEventListener("click",e=>{const a=e.target.closest("[data-ra]"),v=e.target.closest("[data-rv]");if(a){sync();d.assignments.splice(+a.dataset.ra,1);ra()}if(v){sync();d.videos.splice(+v.dataset.rv,1);rv()}});
 el("save").onclick=async()=>{if(!selected)return message("Select a student first.");sync();await updateDoc(doc(db,"students",selected),Object.assign({},d,{updatedAt:serverTimestamp()}));Object.assign(students.find(x=>x.id===selected),d);message("Changes saved to Firestore.")};
 function message(t){el("saved-message").textContent=t;el("saved-message").classList.add("show");setTimeout(()=>el("saved-message").classList.remove("show"),3000)}
+</script>
+<script>
+function toggleStudentForm(){
+  var f=document.getElementById("addStudentForm");
+  if(!f)return;
+  f.style.display=(f.style.display==="none"||!f.style.display)?"block":"none";
+  if(f.style.display==="block"){
+    var n=document.getElementById("newStudentName");
+    if(n)n.focus();
+  }
+}
 </script>
 </body></html>
