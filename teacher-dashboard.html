@@ -58,6 +58,9 @@
     <div class="editor-heading heading-with-action"><div class="heading-left"><i class="fa-solid fa-circle-play"></i><div><h3>Assigned Videos</h3><p>Add Alejandra's lesson videos or private/unlisted video links.</p></div></div><button class="mini-button" id="addVideo"><i class="fa-solid fa-plus"></i> Add video</button></div>
     <div id="videoList"></div>
    </section>
+   <section class="editor-card editor-wide">
+<div class="editor-heading heading-with-action"><div class="heading-left"><i class="fa-solid fa-file-pdf"></i><div><h3>Sheet Music &amp; Resources</h3><p>Share PDFs and practice materials through Google Drive.</p></div></div><button class="mini-button" id="addResource" type="button">+ Add resource</button></div>
+<p class="sidebar-demo">In Google Drive, share the file with the family as Viewer, then paste its link here. Click Save Changes when finished. Removing a link does not revoke Drive permissions.</p><div id="resourceList"></div><p id="resourceError" role="alert" style="color:#9b3d32"></p></section>
    <div class="teacher-preview">
     <div><strong>Ready to preview?</strong><span>Save your changes, then open the student portal.</span></div>
     <a href="student-login.html" class="mini-button">Open Student View <i class="fa-solid fa-arrow-right"></i></a>
@@ -74,7 +77,7 @@ import {firebaseConfig} from "./firebase-config.js";
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
-let students=[],selected=null,d={assignments:[],videos:[]};
+let students=[],selected=null,d={assignments:[],videos:[],resources:[]};
 const el=id=>document.getElementById(id);
 const esc=s=>String(s||"").replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;");
 
@@ -139,6 +142,7 @@ function roster(){
 
 function sync(){
   if(!selected)return;
+  document.querySelectorAll("[data-resource]").forEach(x=>{if(d.resources[+x.dataset.resource])d.resources[+x.dataset.resource][x.dataset.k]=x.value});
   d.nextLesson=el("nextLesson").value;
   d.teacherNote=el("teacherNote").value;
   document.querySelectorAll("[data-a]").forEach(x=>{if(d.assignments[+x.dataset.a])d.assignments[+x.dataset.a][x.dataset.k]=x.value});
@@ -148,7 +152,7 @@ function choose(id){
   sync(); selected=id;
   const s=students.find(x=>x.id===id);
   if(!s)return;
-  d={nextLesson:s.nextLesson||"",teacherNote:s.teacherNote||"",assignments:Array.isArray(s.assignments)?JSON.parse(JSON.stringify(s.assignments)):[],videos:Array.isArray(s.videos)?JSON.parse(JSON.stringify(s.videos)):[]};
+  d={nextLesson:s.nextLesson||"",teacherNote:s.teacherNote||"",assignments:Array.isArray(s.assignments)?JSON.parse(JSON.stringify(s.assignments)):[],videos:Array.isArray(s.videos)?JSON.parse(JSON.stringify(s.videos)):[],resources:Array.isArray(s.resources)?JSON.parse(JSON.stringify(s.resources)):[]};
   el("studentName").textContent=s.name||"Unnamed";
   el("studentInstrument").textContent=s.instrument?"· "+s.instrument:"";
   el("studentStatus").textContent=s.active===false?"Inactive":"Active";
@@ -164,17 +168,24 @@ function choose(id){
   el("toggleActive").textContent=s.active===false?"Reactivate student":"Deactivate student";
   el("nextLesson").value=d.nextLesson;
   el("teacherNote").value=d.teacherNote;
-  ra();rv();roster();
+  ra();rv();rr();roster();
 }
 function clear(){
   for(const id of ["copyInvite","copyInviteMessage"]) el(id).hidden=true;
-  selected=null;d={nextLesson:"",teacherNote:"",assignments:[],videos:[]};
+  selected=null;d={nextLesson:"",teacherNote:"",assignments:[],videos:[],resources:[]};
   el("studentName").textContent="No student selected";el("studentInstrument").textContent="";el("studentStatus").textContent="—";el("accessStatus").textContent="—";el("studentEmail").value="";el("studentEmail").disabled=true;
-  el("nextLesson").value="";el("teacherNote").value="";ra();rv();roster();
+  el("nextLesson").value="";el("teacherNote").value="";ra();rv();rr();roster();
 }
 function ra(){el("assignmentList").innerHTML=d.assignments.length?d.assignments.map((a,i)=>'<div class="editable-row"><div class="row-number">'+(i+1)+'</div><div class="row-fields"><div class="field-pair"><label>Assignment</label><input data-a="'+i+'" data-k="title" value="'+esc(a.title)+'"><label>Practice goal</label><input data-a="'+i+'" data-k="goal" value="'+esc(a.goal)+'"></div><label>Instructions</label><textarea data-a="'+i+'" data-k="detail" rows="2">'+esc(a.detail)+'</textarea></div><button class="remove-button" data-ra="'+i+'"><i class="fa-regular fa-trash-can"></i></button></div>').join(""):'<p class="sidebar-demo">No assignments yet.</p>'}
 function rv(){el("videoList").innerHTML=d.videos.length?d.videos.map((v,i)=>'<div class="editable-row"><div class="row-number"><i class="fa-solid fa-play"></i></div><div class="row-fields"><div class="field-triple"><div><label>Video title</label><input data-v="'+i+'" data-k="title" value="'+esc(v.title)+'"></div><div><label>Category</label><input data-v="'+i+'" data-k="type" value="'+esc(v.type)+'"></div><div><label>Length</label><input data-v="'+i+'" data-k="length" value="'+esc(v.length)+'"></div></div><label>Video link</label><input data-v="'+i+'" data-k="url" value="'+esc(v.url)+'"></div><button class="remove-button" data-rv="'+i+'"><i class="fa-regular fa-trash-can"></i></button></div>').join(""):'<p class="sidebar-demo">No videos yet.</p>'}
 
+function driveUrl(value){try{const u=new URL(String(value||"").trim());return u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&["drive.google.com","docs.google.com"].includes(u.hostname)?u.href:"";}catch{return "";}}
+function rr(){
+ el("resourceError").textContent="";
+ el("resourceList").innerHTML=d.resources.length?d.resources.map((r,i)=>'<div class="editable-row"><div class="row-number"><i class="fa-solid fa-file-pdf"></i></div><div class="row-fields"><label>Document title</label><input data-resource="'+i+'" data-k="title" value="'+esc(r.title)+'" maxlength="200"><label>Google Drive link</label><input type="url" data-resource="'+i+'" data-k="url" value="'+esc(r.url)+'" placeholder="https://drive.google.com/file/d/..."><label>Description (optional)</label><textarea data-resource="'+i+'" data-k="detail" rows="2" maxlength="1000">'+esc(r.detail)+'</textarea></div><button type="button" class="remove-button" data-remove-resource="'+i+'" aria-label="Remove resource"><i class="fa-regular fa-trash-can"></i></button></div>').join(""):'<p class="sidebar-demo">No resources yet.</p>';
+}
+el("addResource").onclick=()=>{if(!selected)return message("Select a student first.");sync();d.resources.push({title:"",url:"",detail:""});rr();};
+el("resourceList").onclick=e=>{const b=e.target.closest("[data-remove-resource]");if(b){sync();d.resources.splice(+b.dataset.removeResource,1);rr();}};
 el("studentList").onclick=e=>{const x=e.target.closest("[data-student]");if(x)choose(x.dataset.student)};
 
 el("createStudent").onclick=async()=>{
@@ -247,11 +258,16 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-ra]"),v=e.
 el("save").onclick=async()=>{
   if(!selected)return message("Select a student first.");
   sync();
+  el("resourceError").textContent="";
+  if(d.resources.some(r=>!String(r.title||"").trim()||!driveUrl(r.url))){el("resourceError").textContent="Each resource needs a title and a valid HTTPS Google Drive link.";el("resourceError").scrollIntoView({block:"center"});return;}
+  const target=selected, payload=JSON.parse(JSON.stringify(d));
+  payload.resources=payload.resources.map(r=>({title:r.title.trim(),url:driveUrl(r.url),detail:String(r.detail||"").trim()}));
+  el("save").disabled=true;
   try{
-    await updateDoc(doc(db,"students",selected),Object.assign({},d,{updatedAt:serverTimestamp()}));
-    Object.assign(students.find(x=>x.id===selected),d);
+    await updateDoc(doc(db,"students",target),Object.assign({},payload,{updatedAt:serverTimestamp()}));
+    Object.assign(students.find(x=>x.id===target),payload);
     message("Changes saved to Firestore.");
-  }catch(err){console.error("Save failed:",err);message("Could not save changes: "+String(err.code||err.message||err))}
+  }catch(err){console.error("Save failed:",err);message("Could not save changes: "+String(err.code||err.message||err))}finally{el("save").disabled=false}
 };
 function message(t){el("saved-message").textContent=t;el("saved-message").classList.add("show");setTimeout(()=>el("saved-message").classList.remove("show"),3500)}
 </script>
