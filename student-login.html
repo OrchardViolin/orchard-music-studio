@@ -28,13 +28,13 @@
         <span>Use the email and password assigned to your Orchard account.</span>
       </div>
 
-      <form id="demo-login">
+      <form id="demo-login" action="javascript:void(0);" novalidate>
         <label for="email">Email</label>
         <input id="email" type="email" autocomplete="username" placeholder="your@email.com" required>
         <label for="password">Password</label>
         <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
         <p id="login-error" class="login-error" aria-live="polite"></p>
-        <button class="portal-primary" type="submit">Sign In</button>
+        <button id="login-button" class="portal-primary" type="button">Sign In</button>
       </form>
 
       <p class="demo-footnote"><i class="fa-solid fa-shield-halved"></i> Accounts are authenticated securely with Firebase.</p>
@@ -51,8 +51,8 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    document.getElementById('demo-login').addEventListener('submit', async function (event) {
-      event.preventDefault();
+    async function handleLogin(event) {
+      if (event) event.preventDefault();
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
       const error = document.getElementById('login-error');
@@ -68,7 +68,10 @@
       } catch (e) {
         error.textContent = 'Firebase error: ' + (e.code || e.message || 'unknown-error'); console.error(e);
       }
-    });
+    }
+
+    document.getElementById('login-button').addEventListener('click', handleLogin);
+    document.getElementById('demo-login').addEventListener('submit', handleLogin);
   </script>
 </body>
 </html>
