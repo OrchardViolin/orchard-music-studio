@@ -14,7 +14,7 @@
   <nav class="portal-topbar">
     <a class="portal-brand" href="index.html">Orchard Violin & Piano Studio</a>
     <div class="portal-nav-actions">
-      <span class="demo-pill">DEMO</span>
+      <span class="demo-pill">STUDENT</span>
       <button id="logout" class="portal-logout"><i class="fa-solid fa-right-from-bracket"></i> Sign out</button>
     </div>
   </nav>
@@ -23,12 +23,12 @@
     <header class="portal-welcome">
       <div>
         <p class="portal-kicker">Student Portal</p>
-        <h1>Welcome, Emma! <span aria-hidden="true">🎻</span></h1>
+        <h1>Welcome, <span id="student-name">Student</span>! <span aria-hidden="true">🎻</span></h1>
         <p>Here is your practice plan for this week.</p>
       </div>
       <div class="lesson-date">
         <span>Next lesson</span>
-        <strong>Saturday · 10:30 AM</strong>
+        <strong id="next-lesson">Loading...</strong>
       </div>
     </header>
 
@@ -87,13 +87,44 @@
     </section>
   </main>
 
-  <script>
-    if (sessionStorage.getItem('orchardDemoStudent') !== 'true') {
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    import { firebaseConfig } from "./firebase-config.js?v=20261219-portal";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.replace('student-login.html');
+        return;
+      }
+
+      try {
+        const q = query(collection(db, 'students'), where('userId', '==', user.uid));
+        const snapshot = await getDocs(q);
+
+        if (snapshot.empty) {
+          document.getElementById('student-name').textContent = 'Student';
+          document.getElementById('next-lesson').textContent = 'No student profile linked';
+          return;
+        }
+
+        const student = snapshot.docs[0].data();
+        document.getElementById('student-name').textContent = student.name || 'Student';
+        document.getElementById('next-lesson').textContent = student.nextLesson || 'To be scheduled';
+      } catch (error) {
+        console.error(error);
+        document.getElementById('next-lesson').textContent = 'Could not load profile';
+      }
+    });
+
+    document.getElementById('logout').addEventListener('click', async () => {
+      await signOut(auth);
       window.location.replace('student-login.html');
-    }
-    document.getElementById('logout').addEventListener('click', function () {
-      sessionStorage.removeItem('orchardDemoStudent');
-      window.location.href = 'student-login.html';
     });
   </script>
 </body>
