@@ -104,8 +104,21 @@
       button.disabled = true;
       button.textContent = 'Activating…';
       try {
-        const credential = await createUserWithEmailAndPassword(auth, email, password);
-        const invited = await getDocs(query(collection(db, 'students'), where('inviteEmail', '==', email)));
+        let credential;
+        try {
+          credential = await createUserWithEmailAndPassword(auth, email, password);
+        } catch (createError) {
+          if (createError.code === 'auth/email-already-in-use') {
+            credential = await signInWithEmailAndPassword(auth, email, password);
+          } else {
+            throw createError;
+          }
+        }
+        const invited = await getDocs(query(
+          collection(db, 'students'),
+          where('inviteEmail', '==', email),
+          where('userId', '==', null)
+        ));
         if (invited.empty) throw new Error('No student invitation was found for this email.');
         const studentDoc = invited.docs[0];
         await updateDoc(doc(db, 'students', studentDoc.id), { userId: credential.user.uid });
