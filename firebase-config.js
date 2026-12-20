@@ -1,7 +1,7 @@
 // Orchard Student Portal - Firebase client configuration
 // This client config is intentionally public. Access is protected by Firebase Authentication and Firestore Security Rules.
 export const firebaseConfig = {
-  apiKey: "AIzaSyCcX_Py3DrZtdZx293Hc4LwNvCgSJenGpE",
+  apiKey: "AIzaSyBcoeDaR9P8SmsqZx8bLRRJE3jLXxD0Djw",
   authDomain: "orchard-music-studio.firebaseapp.com",
   projectId: "orchard-music-studio",
   storageBucket: "orchard-music-studio.firebasestorage.app",
