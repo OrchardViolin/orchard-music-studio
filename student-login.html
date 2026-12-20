@@ -43,13 +43,14 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
     import { firebaseConfig } from "./firebase-config.js";
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+    await setPersistence(auth, browserLocalPersistence);
 
     async function handleLogin(event) {
       if (event) event.preventDefault();
@@ -57,16 +58,22 @@
       const password = document.getElementById('password').value;
       const error = document.getElementById('login-error');
       error.textContent = '';
+      const button = document.getElementById('login-button');
+      button.disabled = true;
+      button.textContent = 'Signing in…';
       try {
         const credential = await signInWithEmailAndPassword(auth, email, password);
         const profile = await getDoc(doc(db, 'users', credential.user.uid));
         if (!profile.exists()) throw new Error('missing-profile');
         const role = profile.data().role;
-        if (role === 'teacher') window.location.href = 'teacher-dashboard.html';
-        else if (role === 'student') window.location.href = 'student-portal.html';
+        if (role === 'teacher') window.location.replace('teacher-dashboard.html?v=portal-live');
+        else if (role === 'student') window.location.replace('student-portal.html?v=portal-live');
         else throw new Error('invalid-role');
       } catch (e) {
-        error.textContent = 'Firebase error: ' + (e.code || e.message || 'unknown-error'); console.error(e);
+        error.textContent = 'Firebase error: ' + (e.code || e.message || 'unknown-error');
+        console.error(e);
+        button.disabled = false;
+        button.textContent = 'Sign In';
       }
     }
 
