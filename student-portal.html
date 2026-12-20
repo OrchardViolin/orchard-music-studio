@@ -38,14 +38,7 @@
           <span class="panel-icon"><i class="fa-solid fa-list-check"></i></span>
           <div><p class="portal-kicker">This Week</p><h2>Your Assignment</h2></div>
         </div>
-        <div class="assignment-item">
-          <div class="assignment-check"><i class="fa-solid fa-music"></i></div>
-          <div><h3>Jingle Bells</h3><p>Practice measures 1–16 slowly, focusing on steady rhythm and bow direction.</p><span class="assignment-tag">10 min / day</span></div>
-        </div>
-        <div class="assignment-item">
-          <div class="assignment-check"><i class="fa-solid fa-scale-balanced"></i></div>
-          <div><h3>D Major Scale</h3><p>One octave. Listen carefully for a clear, even sound on every note.</p><span class="assignment-tag">5 min / day</span></div>
-        </div>
+        <div id="student-assignments"><p class="portal-demo-caption">Loading assignments...</p></div>
       </section>
 
       <aside class="portal-panel teacher-note">
@@ -53,7 +46,7 @@
           <span class="panel-icon"><i class="fa-solid fa-comment"></i></span>
           <div><p class="portal-kicker">From Alejandra</p><h2>Teacher Note</h2></div>
         </div>
-        <blockquote>“Great progress this week! Remember to keep your right shoulder relaxed and enjoy the melody.”</blockquote>
+        <blockquote id="student-note">Loading teacher note...</blockquote>
         <p class="note-signature">— Alejandra</p>
       </aside>
     </div>
@@ -63,27 +56,12 @@
         <span class="panel-icon"><i class="fa-solid fa-circle-play"></i></span>
         <div><p class="portal-kicker">Lesson Library</p><h2>Videos for This Week</h2></div>
       </div>
-      <div class="portal-video-grid">
-        <article class="lesson-video-card">
-          <div class="video-placeholder"><i class="fa-solid fa-play"></i></div>
-          <div class="video-card-copy"><span>Technique · 4 min</span><h3>Relaxed Bow Hold</h3><p>Watch before your first practice session this week.</p></div>
-        </article>
-        <article class="lesson-video-card">
-          <div class="video-placeholder"><i class="fa-solid fa-play"></i></div>
-          <div class="video-card-copy"><span>Song · 6 min</span><h3>Jingle Bells Demonstration</h3><p>Play along slowly after practicing each section.</p></div>
-        </article>
-        <article class="lesson-video-card">
-          <div class="video-placeholder"><i class="fa-solid fa-play"></i></div>
-          <div class="video-card-copy"><span>Warm-up · 3 min</span><h3>D Major Scale</h3><p>Use this video to check notes and intonation.</p></div>
-        </article>
-      </div>
-      <p class="portal-demo-caption">Demo videos are placeholders. In the real portal, Alejandra can assign her own lesson videos to each student.</p>
+      <div class="portal-video-grid" id="student-videos"><p class="portal-demo-caption">Loading videos...</p></div>
     </section>
 
     <section class="portal-progress">
-      <div><span class="progress-number">3</span><span>Practice goals</span></div>
-      <div><span class="progress-number">2</span><span>Assigned pieces</span></div>
-      <div><span class="progress-number">3</span><span>Lesson videos</span></div>
+      <div><span class="progress-number" id="assignment-count">0</span><span>Assignments</span></div>
+      <div><span class="progress-number" id="video-count">0</span><span>Lesson videos</span></div>
     </section>
   </main>
 
@@ -96,6 +74,16 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+
+    function escapeHtml(value) {
+      return String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+    function safeUrl(value) {
+      try {
+        const url = new URL(String(value || ''), window.location.href);
+        return ['http:', 'https:'].includes(url.protocol) ? url.href : '#';
+      } catch { return '#'; }
+    }
 
     onAuthStateChanged(auth, async (user) => {
       if (!user) {
@@ -116,6 +104,41 @@
         const student = snapshot.docs[0].data();
         document.getElementById('student-name').textContent = student.name || 'Student';
         document.getElementById('next-lesson').textContent = student.nextLesson || 'To be scheduled';
+
+        const assignments = Array.isArray(student.assignments) ? student.assignments : [];
+        const videos = Array.isArray(student.videos) ? student.videos : [];
+
+        document.getElementById('student-note').textContent =
+          student.teacherNote && student.teacherNote.trim()
+            ? '“' + student.teacherNote.trim() + '”'
+            : 'No teacher note for this week yet.';
+
+        document.getElementById('student-assignments').innerHTML = assignments.length
+          ? assignments.map(a => `
+              <div class="assignment-item">
+                <div class="assignment-check"><i class="fa-solid fa-music"></i></div>
+                <div>
+                  <h3>${escapeHtml(a.title || 'Assignment')}</h3>
+                  <p>${escapeHtml(a.detail || '')}</p>
+                  ${a.goal ? '<span class="assignment-tag">' + escapeHtml(a.goal) + '</span>' : ''}
+                </div>
+              </div>`).join('')
+          : '<p class="portal-demo-caption">No assignments have been added for this week yet.</p>';
+
+        document.getElementById('student-videos').innerHTML = videos.length
+          ? videos.map(v => `
+              <article class="lesson-video-card">
+                <a class="video-placeholder" href="${safeUrl(v.url)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-play"></i></a>
+                <div class="video-card-copy">
+                  <span>${escapeHtml([v.type, v.length].filter(Boolean).join(' · '))}</span>
+                  <h3>${escapeHtml(v.title || 'Lesson video')}</h3>
+                  ${v.url ? '<a href="' + safeUrl(v.url) + '" target="_blank" rel="noopener noreferrer">Open video</a>' : '<p>Video link not added yet.</p>'}
+                </div>
+              </article>`).join('')
+          : '<p class="portal-demo-caption">No videos have been assigned for this week yet.</p>';
+
+        document.getElementById('assignment-count').textContent = assignments.length;
+        document.getElementById('video-count').textContent = videos.length;
       } catch (error) {
         console.error(error);
         document.getElementById('next-lesson').textContent = 'Could not load profile';
