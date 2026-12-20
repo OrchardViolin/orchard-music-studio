@@ -7,6 +7,9 @@
 <link rel="stylesheet" href="portal.css?v=2">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<style>
+@media(max-width:700px){.portal-topbar{flex-wrap:wrap;gap:12px;padding:16px!important}.portal-dashboard,.teacher-dashboard,.login-shell{padding:20px 14px!important}.portal-grid,.teacher-layout,.teacher-form-grid,.field-pair,.field-triple,.portal-video-grid{grid-template-columns:minmax(0,1fr)!important}.portal-welcome,.teacher-header,.student-summary,.teacher-preview{flex-wrap:wrap;gap:16px}.portal-panel,.editor-card,.student-sidebar,.teacher-content,.row-fields{min-width:0;width:100%;box-sizing:border-box}.portal-welcome h1,.teacher-header h1{font-size:clamp(1.8rem,7vw,2.6rem)!important}.login-card{max-width:100%;box-sizing:border-box}.editor-card input,.editor-card textarea,.login-card input{min-width:0;max-width:100%;box-sizing:border-box;font-size:16px}.heading-with-action{flex-wrap:wrap;gap:10px}}
+</style>
 </head>
 <body class="portal-page teacher-page">
 <nav class="portal-topbar">
@@ -31,6 +34,7 @@
     <label>Family / student email</label><input id="studentEmail" type="email" placeholder="parent@email.com">
     <p id="accessHelp" class="sidebar-demo" style="margin-top:8px"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="mini-button" id="copyInvite" type="button" hidden>Copy invitation link</button><button class="mini-button" id="copyInviteMessage" type="button" hidden>Copy invitation message</button>
       <button class="mini-button" id="saveEmail" type="button">Update email</button>
       <button class="mini-button" id="toggleActive" type="button">Deactivate student</button>
       <button class="mini-button" id="deletePending" type="button" style="display:none">Delete pending student</button>
@@ -150,6 +154,7 @@ function choose(id){
   el("studentStatus").textContent=s.active===false?"Inactive":"Active";
   el("accessStatus").textContent=s.userId?"Activated":"Pending activation";
   el("studentEmail").value=s.inviteEmail||"";
+  for(const id of ["copyInvite","copyInviteMessage"]) el(id).hidden=!!s.userId||s.active===false||!s.inviteEmail;
   el("studentEmail").disabled=!!s.userId;
   el("saveEmail").style.display=s.userId?"none":"inline-flex";
   el("deletePending").style.display=s.userId?"none":"inline-flex";
@@ -162,6 +167,7 @@ function choose(id){
   ra();rv();roster();
 }
 function clear(){
+  for(const id of ["copyInvite","copyInviteMessage"]) el(id).hidden=true;
   selected=null;d={nextLesson:"",teacherNote:"",assignments:[],videos:[]};
   el("studentName").textContent="No student selected";el("studentInstrument").textContent="";el("studentStatus").textContent="—";el("accessStatus").textContent="—";el("studentEmail").value="";el("studentEmail").disabled=true;
   el("nextLesson").value="";el("teacherNote").value="";ra();rv();roster();
@@ -190,6 +196,17 @@ el("createStudent").onclick=async()=>{
 };
 
 
+const invitationUrl=()=>new URL("student-login.html?activate=1",location.href).href;
+async function copyInvitation(withMessage){
+  const s=students.find(x=>x.id===selected);
+  if(!s||s.userId||s.active===false||!s.inviteEmail)return;
+  const link=invitationUrl();
+  const content=withMessage?"Welcome to Orchard Violin & Piano Studio! Your student portal is ready to activate. Open "+link+" and use the email address registered with Alejandra. Create your password, verify your email, then sign in to see your lesson plan.":link;
+  try{await navigator.clipboard.writeText(content);message("Invitation copied. You can paste it into WhatsApp or email.");}
+  catch{window.prompt("Copy your invitation:",content);}
+}
+el("copyInvite").onclick=()=>copyInvitation(false);
+el("copyInviteMessage").onclick=()=>copyInvitation(true);
 el("saveEmail").onclick=async()=>{
   if(!selected)return message("Select a student first.");
   const s=students.find(x=>x.id===selected);
@@ -198,7 +215,7 @@ el("saveEmail").onclick=async()=>{
   if(!inviteEmail||!inviteEmail.includes("@"))return message("Enter a valid email.");
   try{
     await updateDoc(doc(db,"students",selected),{inviteEmail,updatedAt:serverTimestamp()});
-    s.inviteEmail=inviteEmail; message("Invitation email updated.");
+    s.inviteEmail=inviteEmail; for(const id of ["copyInvite","copyInviteMessage"]) el(id).hidden=s.active===false; message("Invitation email updated.");
   }catch(err){message("Could not update email: "+String(err.code||err.message||err))}
 };
 
