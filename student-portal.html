@@ -9,6 +9,9 @@
   <link rel="stylesheet" href="portal.css?v=1">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<style>
+@media(max-width:700px){.portal-topbar{flex-wrap:wrap;gap:12px;padding:16px!important}.portal-dashboard,.teacher-dashboard,.login-shell{padding:20px 14px!important}.portal-grid,.teacher-layout,.teacher-form-grid,.field-pair,.field-triple,.portal-video-grid{grid-template-columns:minmax(0,1fr)!important}.portal-welcome,.teacher-header,.student-summary,.teacher-preview{flex-wrap:wrap;gap:16px}.portal-panel,.editor-card,.student-sidebar,.teacher-content,.row-fields{min-width:0;width:100%;box-sizing:border-box}.portal-welcome h1,.teacher-header h1{font-size:clamp(1.8rem,7vw,2.6rem)!important}.login-card{max-width:100%;box-sizing:border-box}.editor-card input,.editor-card textarea,.login-card input{min-width:0;max-width:100%;box-sizing:border-box;font-size:16px}.heading-with-action{flex-wrap:wrap;gap:10px}}
+</style>
 </head>
 <body class="portal-page">
   <nav class="portal-topbar">
@@ -19,11 +22,12 @@
     </div>
   </nav>
 
-  <main class="portal-dashboard">
+  <section id="access-screen" role="status" style="max-width:520px;margin:64px auto;padding:32px 24px;text-align:center;background:white;border:1px solid #e4dac4;border-radius:18px;box-sizing:border-box;width:calc(100% - 32px)"><i class="fa-solid fa-lock" style="font-size:28px;color:#a47c2c"></i><h1 id="access-title" style="font-family:Playfair Display,serif;margin:18px 0">Checking access…</h1><p id="access-message"></p><a id="access-contact" href="contact.html" hidden>Contact your teacher</a></section>
+<main class="portal-dashboard" id="lesson-content" hidden style="display:none">
     <header class="portal-welcome">
       <div>
         <p class="portal-kicker">Student Portal</p>
-        <h1>Welcome, <span id="student-name">Student</span>! <span aria-hidden="true">🎻</span></h1>
+        <h1>Welcome, <span id="student-name">Student</span>! <span id="instrument-icon" aria-hidden="true">🎵</span></h1>
         <p>Here is your practice plan for this week.</p>
       </div>
       <div class="lesson-date">
@@ -87,6 +91,11 @@
 
     let unsubscribe;
     function clearPortal(message) {
+      document.getElementById('lesson-content').style.display = 'none';
+      document.getElementById('access-screen').hidden = false;
+      document.getElementById('access-title').textContent = message.startsWith('Checking') ? 'Checking access…' : message.startsWith('Access inactive') ? 'Portal Access Inactive' : 'Portal Access Unavailable';
+      document.getElementById('access-message').textContent = message.startsWith('Checking') ? 'Please wait while we verify your account.' : message;
+      document.getElementById('access-contact').hidden = message.startsWith('Checking');
       document.getElementById('student-name').textContent = 'Student';
       document.getElementById('next-lesson').textContent = message;
       document.getElementById('student-note').textContent = message;
@@ -120,6 +129,7 @@
         }
 
         const student = snapshot.docs[0].data();
+        document.getElementById('instrument-icon').textContent = String(student.instrument || '').toLowerCase() === 'piano' ? '🎹' : String(student.instrument || '').toLowerCase() === 'violin' ? '🎻' : '🎵';
         document.getElementById('student-name').textContent = student.name || 'Student';
         document.getElementById('next-lesson').textContent = student.nextLesson || 'To be scheduled';
 
@@ -157,6 +167,9 @@
 
         document.getElementById('assignment-count').textContent = assignments.length;
         document.getElementById('video-count').textContent = videos.length;
+        document.getElementById('access-screen').hidden = true;
+        document.getElementById('lesson-content').hidden = false;
+        document.getElementById('lesson-content').style.display = '';
         }, error => { console.error(error); clearPortal('Access unavailable. Please contact your teacher.'); });
       } catch (error) {
         console.error(error);
