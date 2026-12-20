@@ -1,53 +1,35 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    function signedIn() {
-      return request.auth != null;
-    }
-
-    function userProfile() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid));
-    }
-
+    function signedIn() { return request.auth != null; }
     function isTeacher() {
-      return signedIn() && userProfile().data.role == "teacher";
+      return signedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "teacher";
     }
-
-    function authEmail() {
-      return signedIn() && request.auth.token.email != null
-        ? request.auth.token.email
-        : "";
+    function verified() {
+      return signedIn() && request.auth.token.email_verified == true;
     }
-
+    function invited() {
+      return resource.data.userId == null &&
+        resource.data.inviteEmail == request.auth.token.email;
+    }
     match /users/{userId} {
       allow read: if signedIn() && (request.auth.uid == userId || isTeacher());
-
-      // Teachers manage profiles. A newly invited family may create only
-      // its own student profile after authenticating with the invited email.
       allow create: if isTeacher() ||
-        (signedIn() &&
-         request.auth.uid == userId &&
+        (verified() && request.auth.uid == userId &&
+         request.resource.data.keys().hasOnly(["name", "role", "email"]) &&
          request.resource.data.role == "student" &&
-         request.resource.data.email == authEmail());
-
+         request.resource.data.email == request.auth.token.email);
       allow update, delete: if isTeacher();
     }
-
     match /students/{studentId} {
-      allow read: if signedIn() &&
-        (isTeacher() ||
-         resource.data.userId == request.auth.uid ||
-         (resource.data.userId == null && resource.data.inviteEmail == authEmail()));
-
+      allow read: if isTeacher() ||
+        (verified() && resource.data.active == true &&
+         (resource.data.userId == request.auth.uid || invited()));
       allow create, delete: if isTeacher();
-
-      // Teachers can edit everything. An invited family can only claim its
-      // matching unclaimed student record by setting userId to its own UID.
       allow update: if isTeacher() ||
-        (signedIn() &&
-         resource.data.userId == null &&
-         resource.data.inviteEmail == authEmail() &&
+        (verified() && resource.data.active == true && invited() &&
          request.resource.data.diff(resource.data).affectedKeys().hasOnly(["userId"]) &&
          request.resource.data.userId == request.auth.uid);
     }
