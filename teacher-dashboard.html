@@ -24,8 +24,18 @@
   <section class="teacher-content">
    <div class="student-summary">
     <div><p class="portal-kicker">Selected Student</p><h2><span id="studentName">No student selected</span> <span id="studentInstrument"></span></h2></div>
-    <span class="status-active" id="studentStatus">—</span>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="status-active" id="studentStatus">—</span><span class="status-active" id="accessStatus">—</span></div>
    </div>
+   <section class="editor-card editor-wide" id="accessCard">
+    <div class="editor-heading"><i class="fa-solid fa-user-lock"></i><div><h3>Portal Access</h3><p>Manage the family email and account status.</p></div></div>
+    <label>Family / student email</label><input id="studentEmail" type="email" placeholder="parent@email.com">
+    <p id="accessHelp" class="sidebar-demo" style="margin-top:8px"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="mini-button" id="saveEmail" type="button">Update email</button>
+      <button class="mini-button" id="toggleActive" type="button">Deactivate student</button>
+      <button class="mini-button" id="deletePending" type="button" style="display:none">Delete pending student</button>
+    </div>
+   </section>
    <div class="teacher-form-grid">
     <section class="editor-card">
      <div class="editor-heading"><i class="fa-regular fa-calendar"></i><div><h3>Next Lesson</h3><p>What the family sees at the top of the portal.</p></div></div>
@@ -54,7 +64,7 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js";
+import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js";
 import {firebaseConfig} from "./firebase-config.js";
 
 const app=initializeApp(firebaseConfig);
@@ -138,13 +148,22 @@ function choose(id){
   el("studentName").textContent=s.name||"Unnamed";
   el("studentInstrument").textContent=s.instrument?"· "+s.instrument:"";
   el("studentStatus").textContent=s.active===false?"Inactive":"Active";
+  el("accessStatus").textContent=s.userId?"Activated":"Pending activation";
+  el("studentEmail").value=s.inviteEmail||"";
+  el("studentEmail").disabled=!!s.userId;
+  el("saveEmail").style.display=s.userId?"none":"inline-flex";
+  el("deletePending").style.display=s.userId?"none":"inline-flex";
+  el("accessHelp").textContent=s.userId
+    ?"Account activated. The login email is locked here to avoid breaking the existing Firebase account."
+    :"Pending activation. You can correct the invitation email before the family activates the account.";
+  el("toggleActive").textContent=s.active===false?"Reactivate student":"Deactivate student";
   el("nextLesson").value=d.nextLesson;
   el("teacherNote").value=d.teacherNote;
   ra();rv();roster();
 }
 function clear(){
   selected=null;d={nextLesson:"",teacherNote:"",assignments:[],videos:[]};
-  el("studentName").textContent="No student selected";el("studentInstrument").textContent="";el("studentStatus").textContent="—";
+  el("studentName").textContent="No student selected";el("studentInstrument").textContent="";el("studentStatus").textContent="—";el("accessStatus").textContent="—";el("studentEmail").value="";el("studentEmail").disabled=true;
   el("nextLesson").value="";el("teacherNote").value="";ra();rv();roster();
 }
 function ra(){el("assignmentList").innerHTML=d.assignments.length?d.assignments.map((a,i)=>'<div class="editable-row"><div class="row-number">'+(i+1)+'</div><div class="row-fields"><div class="field-pair"><label>Assignment</label><input data-a="'+i+'" data-k="title" value="'+esc(a.title)+'"><label>Practice goal</label><input data-a="'+i+'" data-k="goal" value="'+esc(a.goal)+'"></div><label>Instructions</label><textarea data-a="'+i+'" data-k="detail" rows="2">'+esc(a.detail)+'</textarea></div><button class="remove-button" data-ra="'+i+'"><i class="fa-regular fa-trash-can"></i></button></div>').join(""):'<p class="sidebar-demo">No assignments yet.</p>'}
@@ -168,6 +187,40 @@ el("createStudent").onclick=async()=>{
     console.error("Create student failed:",err);
     error.style.color="#9b3d32";error.textContent="Could not save: "+String(err.code||err.message||err);
   }finally{btn.disabled=false;btn.textContent="Create"}
+};
+
+
+el("saveEmail").onclick=async()=>{
+  if(!selected)return message("Select a student first.");
+  const s=students.find(x=>x.id===selected);
+  if(!s||s.userId)return message("Activated account emails cannot be changed here.");
+  const inviteEmail=el("studentEmail").value.trim().toLowerCase();
+  if(!inviteEmail||!inviteEmail.includes("@"))return message("Enter a valid email.");
+  try{
+    await updateDoc(doc(db,"students",selected),{inviteEmail,updatedAt:serverTimestamp()});
+    s.inviteEmail=inviteEmail; message("Invitation email updated.");
+  }catch(err){message("Could not update email: "+String(err.code||err.message||err))}
+};
+
+el("toggleActive").onclick=async()=>{
+  if(!selected)return message("Select a student first.");
+  const s=students.find(x=>x.id===selected); if(!s)return;
+  const active=s.active===false;
+  try{
+    await updateDoc(doc(db,"students",selected),{active,updatedAt:serverTimestamp()});
+    s.active=active; choose(selected); message(active?"Student reactivated.":"Student deactivated.");
+  }catch(err){message("Could not change status: "+String(err.code||err.message||err))}
+};
+
+el("deletePending").onclick=async()=>{
+  if(!selected)return;
+  const s=students.find(x=>x.id===selected);
+  if(!s||s.userId)return message("Only pending invitations can be deleted here.");
+  if(!confirm("Delete "+(s.name||"this student")+"? This cannot be undone."))return;
+  try{
+    await deleteDoc(doc(db,"students",selected));
+    selected=null; await load(); message("Pending student deleted.");
+  }catch(err){message("Could not delete student: "+String(err.code||err.message||err))}
 };
 
 el("addAssignment").onclick=()=>{if(!selected)return message("Select a student first.");sync();d.assignments.push({title:"New assignment",detail:"Add practice instructions here.",goal:"10 min / day"});ra()};
