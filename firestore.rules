@@ -14,15 +14,42 @@ service cloud.firestore {
       return signedIn() && userProfile().data.role == "teacher";
     }
 
+    function authEmail() {
+      return signedIn() && request.auth.token.email != null
+        ? request.auth.token.email
+        : "";
+    }
+
     match /users/{userId} {
       allow read: if signedIn() && (request.auth.uid == userId || isTeacher());
-      allow create, update, delete: if isTeacher();
+
+      // Teachers manage profiles. A newly invited family may create only
+      // its own student profile after authenticating with the invited email.
+      allow create: if isTeacher() ||
+        (signedIn() &&
+         request.auth.uid == userId &&
+         request.resource.data.role == "student" &&
+         request.resource.data.email == authEmail());
+
+      allow update, delete: if isTeacher();
     }
 
     match /students/{studentId} {
       allow read: if signedIn() &&
-        (isTeacher() || resource.data.userId == request.auth.uid);
-      allow create, update, delete: if isTeacher();
+        (isTeacher() ||
+         resource.data.userId == request.auth.uid ||
+         (resource.data.userId == null && resource.data.inviteEmail == authEmail()));
+
+      allow create, delete: if isTeacher();
+
+      // Teachers can edit everything. An invited family can only claim its
+      // matching unclaimed student record by setting userId to its own UID.
+      allow update: if isTeacher() ||
+        (signedIn() &&
+         resource.data.userId == null &&
+         resource.data.inviteEmail == authEmail() &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["userId"]) &&
+         request.resource.data.userId == request.auth.uid);
     }
   }
 }
