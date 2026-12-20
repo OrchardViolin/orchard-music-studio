@@ -38,13 +38,22 @@
       </form>
 
       <p class="demo-footnote"><i class="fa-solid fa-shield-halved"></i> Accounts are authenticated securely with Firebase.</p>
+      <p class="demo-footnote">New family? <button id="show-activate" type="button" style="border:0;background:none;text-decoration:underline;cursor:pointer;font:inherit;color:inherit">Activate your portal account</button></p>
+      <div id="activate-box" style="display:none;margin-top:18px">
+        <label for="activate-email">Invited email</label>
+        <input id="activate-email" type="email" autocomplete="email" placeholder="parent@email.com">
+        <label for="activate-password">Create password</label>
+        <input id="activate-password" type="password" autocomplete="new-password" placeholder="At least 6 characters">
+        <p id="activate-error" class="login-error" aria-live="polite"></p>
+        <button id="activate-button" class="portal-primary" type="button">Activate Account</button>
+      </div>
     </section>
   </main>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, collection, query, where, getDocs, updateDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
     import { firebaseConfig } from "./firebase-config.js";
 
     const app = initializeApp(firebaseConfig);
@@ -76,6 +85,39 @@
         button.textContent = 'Sign In';
       }
     }
+
+    document.getElementById('show-activate').addEventListener('click', () => {
+      const box = document.getElementById('activate-box');
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    });
+
+    document.getElementById('activate-button').addEventListener('click', async () => {
+      const email = document.getElementById('activate-email').value.trim().toLowerCase();
+      const password = document.getElementById('activate-password').value;
+      const error = document.getElementById('activate-error');
+      const button = document.getElementById('activate-button');
+      error.textContent = '';
+      if (!email || password.length < 6) {
+        error.textContent = 'Enter the invited email and a password of at least 6 characters.';
+        return;
+      }
+      button.disabled = true;
+      button.textContent = 'Activating…';
+      try {
+        const credential = await createUserWithEmailAndPassword(auth, email, password);
+        const invited = await getDocs(query(collection(db, 'students'), where('inviteEmail', '==', email)));
+        if (invited.empty) throw new Error('No student invitation was found for this email.');
+        const studentDoc = invited.docs[0];
+        await updateDoc(doc(db, 'students', studentDoc.id), { userId: credential.user.uid });
+        await setDoc(doc(db, 'users', credential.user.uid), { name: studentDoc.data().name || 'Student', role: 'student', email });
+        window.location.replace('student-portal.html?v=portal-live');
+      } catch (e) {
+        console.error(e);
+        error.textContent = 'Activation error: ' + (e.code || e.message || 'unknown-error');
+        button.disabled = false;
+        button.textContent = 'Activate Account';
+      }
+    });
 
     document.getElementById('login-button').addEventListener('click', handleLogin);
     document.getElementById('demo-login').addEventListener('submit', handleLogin);
