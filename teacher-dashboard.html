@@ -20,7 +20,7 @@
  </header>
  <div id="saved-message" class="saved-message" aria-live="polite"></div>
  <div class="teacher-layout">
-  <aside class="student-sidebar"><div class="sidebar-title"><span>Students</span><span class="student-count" id="studentCount">0</span></div><button class="mini-button" id="addStudent" type="button" onclick="toggleStudentForm()"><i class="fa-solid fa-plus"></i> Add Student</button><div id="addStudentForm" style="display:none;margin:12px 0;padding:12px;border:1px solid #ddd3bd;border-radius:10px;background:#fff"><label style="display:block;margin-bottom:4px">Student name</label><input id="newStudentName" style="width:100%;margin-bottom:9px" placeholder="e.g. Emma Carter"><label style="display:block;margin-bottom:4px">Instrument</label><select id="newStudentInstrument" style="width:100%;margin-bottom:9px;padding:8px"><option>Violin</option><option>Piano</option></select><label style="display:block;margin-bottom:4px">Lesson day & time <small>(optional)</small></label><input id="newStudentLesson" style="width:100%;margin-bottom:10px" placeholder="e.g. Saturday · 10:30 AM"><div style="display:flex;gap:6px"><button class="mini-button" id="createStudent" type="button">Create</button><button class="mini-button" id="cancelStudent" type="button">Cancel</button></div><p id="studentFormError" style="display:none;color:#9b3d32;font-size:.78rem;margin-top:8px"></p></div><div id="studentList"><p class="sidebar-demo">Loading students...</p></div></aside>
+  <aside class="student-sidebar"><div class="sidebar-title"><span>Students</span><span class="student-count" id="studentCount">0</span></div><button class="mini-button" id="addStudent" type="button" onclick="toggleStudentForm()"><i class="fa-solid fa-plus"></i> Add Student</button><div id="addStudentForm" style="display:none;margin:12px 0;padding:12px;border:1px solid #ddd3bd;border-radius:10px;background:#fff"><label style="display:block;margin-bottom:4px">Student name</label><input id="newStudentName" style="width:100%;margin-bottom:9px" placeholder="e.g. Emma Carter"><label style="display:block;margin-bottom:4px">Instrument</label><select id="newStudentInstrument" style="width:100%;margin-bottom:9px;padding:8px"><option>Violin</option><option>Piano</option></select><label style="display:block;margin-bottom:4px">Family / student email</label><input id="newStudentEmail" type="email" style="width:100%;margin-bottom:9px" placeholder="e.g. parent@email.com"><label style="display:block;margin-bottom:4px">Lesson day & time <small>(optional)</small></label><input id="newStudentLesson" style="width:100%;margin-bottom:10px" placeholder="e.g. Saturday · 10:30 AM"><div style="display:flex;gap:6px"><button class="mini-button" id="createStudent" type="button">Create</button><button class="mini-button" id="cancelStudent" type="button">Cancel</button></div><p id="studentFormError" style="display:none;color:#9b3d32;font-size:.78rem;margin-top:8px"></p></div><div id="studentList"><p class="sidebar-demo">Loading students...</p></div></aside>
   <section class="teacher-content">
    <div class="student-summary">
     <div><p class="portal-kicker">Selected Student</p><h2><span id="studentName">No student selected</span> <span id="studentInstrument"></span></h2></div>
@@ -45,7 +45,7 @@
     <div id="videoList"></div>
    </section>
    <div class="teacher-preview">
-    <div><strong>Ready to preview?</strong><span>Save your changes, then open Emma's student portal.</span></div>
+    <div><strong>Ready to preview?</strong><span>Save your changes, then open the student portal.</span></div>
     <a href="student-login.html" class="mini-button">Open Student View <i class="fa-solid fa-arrow-right"></i></a>
    </div>
   </section>
@@ -154,12 +154,13 @@ el("studentList").onclick=e=>{const x=e.target.closest("[data-student]");if(x)ch
 
 el("createStudent").onclick=async()=>{
   const btn=el("createStudent"),error=el("studentFormError");
-  const name=el("newStudentName").value.trim(),instrument=el("newStudentInstrument").value,nextLesson=el("newStudentLesson").value.trim();
+  const name=el("newStudentName").value.trim(),instrument=el("newStudentInstrument").value,nextLesson=el("newStudentLesson").value.trim(),inviteEmail=el("newStudentEmail").value.trim().toLowerCase();
   if(!name){error.textContent="Please enter the student name.";error.style.color="#9b3d32";error.style.display="block";return}
+  if(!inviteEmail || !inviteEmail.includes("@")){error.textContent="Please enter the family/student email.";error.style.color="#9b3d32";error.style.display="block";return}
   btn.disabled=true;btn.textContent="Saving…";error.style.display="block";error.style.color="#6b5a2d";error.textContent="Saving student…";
   try{
-    const ref=await addDoc(collection(db,"students"),{name,instrument,nextLesson,teacherNote:"",assignments:[],videos:[],active:true,userId:null,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
-    el("newStudentName").value="";el("newStudentLesson").value="";
+    const ref=await addDoc(collection(db,"students"),{name,instrument,nextLesson,teacherNote:"",assignments:[],videos:[],active:true,userId:null,inviteEmail,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    el("newStudentName").value="";el("newStudentEmail").value="";el("newStudentLesson").value="";
     showStudentForm(false);
     await load(ref.id);
     message("Student added successfully.");
