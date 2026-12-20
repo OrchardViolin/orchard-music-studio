@@ -67,8 +67,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-    import { getFirestore, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged, signOut, reload, getIdToken } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
     import { firebaseConfig } from "./firebase-config.js?v=20261219-portal";
 
     const app = initializeApp(firebaseConfig);
@@ -85,19 +85,37 @@
       } catch { return '#'; }
     }
 
+    let unsubscribe;
+    function clearPortal(message) {
+      document.getElementById('student-name').textContent = 'Student';
+      document.getElementById('next-lesson').textContent = message;
+      document.getElementById('student-note').textContent = message;
+      document.getElementById('student-assignments').textContent = '';
+      document.getElementById('student-videos').textContent = '';
+      document.getElementById('assignment-count').textContent = '0';
+      document.getElementById('video-count').textContent = '0';
+    }
     onAuthStateChanged(auth, async (user) => {
+      if (unsubscribe) unsubscribe();
+      clearPortal('Checking access…');
       if (!user) {
         window.location.replace('student-login.html');
         return;
       }
 
       try {
-        const q = query(collection(db, 'students'), where('userId', '==', user.uid));
-        const snapshot = await getDocs(q);
+        await reload(user);
+        if (!user.emailVerified) {
+          window.location.replace('student-login.html?v=secure-1');
+          return;
+        }
+        await getIdToken(user, true);
+        const q = query(collection(db, 'students'), where('userId', '==', user.uid), where('active', '==', true));
+        unsubscribe = onSnapshot(q, {includeMetadataChanges:true}, snapshot => {
+        if (snapshot.metadata.fromCache) { clearPortal('Checking access…'); return; }
 
         if (snapshot.empty) {
-          document.getElementById('student-name').textContent = 'Student';
-          document.getElementById('next-lesson').textContent = 'No student profile linked';
+          clearPortal('Access inactive or no student linked. Please contact your teacher.');
           return;
         }
 
@@ -139,9 +157,10 @@
 
         document.getElementById('assignment-count').textContent = assignments.length;
         document.getElementById('video-count').textContent = videos.length;
+        }, error => { console.error(error); clearPortal('Access unavailable. Please contact your teacher.'); });
       } catch (error) {
         console.error(error);
-        document.getElementById('next-lesson').textContent = 'Could not load profile';
+        clearPortal('Could not verify access. Please sign in again.');
       }
     });
 
