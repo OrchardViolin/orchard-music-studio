@@ -72,19 +72,18 @@
         throw new Error('Verification email sent. Open the link in your inbox, then sign in again with the same email and password.');
       }
       await getIdToken(user, true);
-      if (!profile.exists()) {
-        const email = user.email;
-        const invited = await getDocs(query(collection(db, 'students'), where('inviteEmail', '==', email), where('userId', '==', null), where('active', '==', true)));
-        if (invited.size !== 1) throw new Error('No unique active invitation found. Please contact your teacher.');
-        const student = invited.docs[0];
+      if (profile.exists() && profile.data().role !== 'student') throw new Error('Invalid account role.');
+      const email = user.email;
+      const invited = await getDocs(query(collection(db, 'students'), where('inviteEmail', '==', email), where('userId', '==', null), where('active', '==', true)));
+      if (!profile.exists() && invited.empty) throw new Error('No active invitation found. Please contact your teacher.');
+      if (invited.size > 450) throw new Error('Too many invitations. Please contact your teacher.');
+      if (!invited.empty) {
         const batch = writeBatch(db);
-        batch.update(student.ref, {userId: user.uid});
-        batch.set(doc(db, 'users', user.uid), {name: student.data().name || 'Student', role: 'student', email});
+        for (const student of invited.docs) batch.update(student.ref, {userId: user.uid});
+        if (!profile.exists()) batch.set(doc(db, 'users', user.uid), {name: invited.docs[0].data().name || 'Student', role: 'student', email});
         await batch.commit();
-      } else if (profile.data().role !== 'student') {
-        throw new Error('Invalid account role.');
       }
-      window.location.replace('student-portal.html?v=polish-2');
+      window.location.replace('student-portal.html?v=family-1');
     }
 
     async function handleLogin(event) {
