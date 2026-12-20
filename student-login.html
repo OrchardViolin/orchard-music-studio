@@ -53,14 +53,36 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, collection, query, where, getDocs, updateDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, reload, getIdToken, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, collection, query, where, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
     import { firebaseConfig } from "./firebase-config.js";
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
     await setPersistence(auth, browserLocalPersistence);
+
+    async function enterFamily(user, profile) {
+      await reload(user);
+      if (!user.emailVerified) {
+        await sendEmailVerification(user);
+        throw new Error('Verification email sent. Open the link in your inbox, then sign in again with the same email and password.');
+      }
+      await getIdToken(user, true);
+      if (!profile.exists()) {
+        const email = user.email;
+        const invited = await getDocs(query(collection(db, 'students'), where('inviteEmail', '==', email), where('userId', '==', null), where('active', '==', true)));
+        if (invited.size !== 1) throw new Error('No unique active invitation found. Please contact your teacher.');
+        const student = invited.docs[0];
+        const batch = writeBatch(db);
+        batch.update(student.ref, {userId: user.uid});
+        batch.set(doc(db, 'users', user.uid), {name: student.data().name || 'Student', role: 'student', email});
+        await batch.commit();
+      } else if (profile.data().role !== 'student') {
+        throw new Error('Invalid account role.');
+      }
+      window.location.replace('student-portal.html?v=secure-1');
+    }
 
     async function handleLogin(event) {
       if (event) event.preventDefault();
@@ -74,13 +96,10 @@
       try {
         const credential = await signInWithEmailAndPassword(auth, email, password);
         const profile = await getDoc(doc(db, 'users', credential.user.uid));
-        if (!profile.exists()) throw new Error('missing-profile');
-        const role = profile.data().role;
-        if (role === 'teacher') window.location.replace('teacher-dashboard.html?v=portal-live');
-        else if (role === 'student') window.location.replace('student-portal.html?v=portal-live');
-        else throw new Error('invalid-role');
+        if (profile.exists() && profile.data().role === 'teacher') window.location.replace('teacher-dashboard.html?v=portal-live');
+        else await enterFamily(credential.user, profile);
       } catch (e) {
-        error.textContent = 'Firebase error: ' + (e.code || e.message || 'unknown-error');
+        error.textContent = '' + (e.code || e.message || 'unknown-error');
         console.error(e);
         button.disabled = false;
         button.textContent = 'Sign In';
@@ -131,19 +150,11 @@
             throw createError;
           }
         }
-        const invited = await getDocs(query(
-          collection(db, 'students'),
-          where('inviteEmail', '==', email),
-          where('userId', '==', null)
-        ));
-        if (invited.empty) throw new Error('No student invitation was found for this email.');
-        const studentDoc = invited.docs[0];
-        await updateDoc(doc(db, 'students', studentDoc.id), { userId: credential.user.uid });
-        await setDoc(doc(db, 'users', credential.user.uid), { name: studentDoc.data().name || 'Student', role: 'student', email });
-        window.location.replace('student-portal.html?v=portal-live');
+        const profile = await getDoc(doc(db, 'users', credential.user.uid));
+        await enterFamily(credential.user, profile);
       } catch (e) {
         console.error(e);
-        error.textContent = 'Activation error: ' + (e.code || e.message || 'unknown-error');
+        error.textContent = '' + (e.code || e.message || 'unknown-error');
         button.disabled = false;
         button.textContent = 'Activate Account';
       }
